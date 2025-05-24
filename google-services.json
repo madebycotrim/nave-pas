@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "128389601935",
+    "project_id": "nave-e1b34",
+    "storage_bucket": "nave-e1b34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:128389601935:android:0b4a153c66e20c77c0aefa",
+        "android_client_info": {
+          "package_name": "com.nave.pas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC35OQl__L_LSjjNpTbWUoMDvNYkzXowT8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
