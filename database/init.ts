@@ -1,8 +1,8 @@
-import * as Network from 'expo-network';
-import { syncQuestionsFromFirestore, saveQuestions, isDatabaseEmpty as isDbEmpty, clearDatabase, getQuestionsCount } from './db';
-import { firestore } from '@/services/firebase';
+import { firestore } from '@/database/configFirebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import * as Network from 'expo-network';
+import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { clearDatabase, getQuestionsCount, isDatabaseEmpty as isDbEmpty, saveQuestions, syncQuestionsFromFirestore } from './db';
 
 const SYNC_FLAG_KEY = 'lastSyncTimestamp';
 

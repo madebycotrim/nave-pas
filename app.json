@@ -2,7 +2,7 @@
   "expo": {
     "name": "NAVE PAS",
     "slug": "nave-pas",
-    "version": "1.0.2",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,6 +16,7 @@
     "android": {
       "package": "com.nave.pas",
       "googleServicesFile": "./google-services.json",
+      "versionCode": 19,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#F5F5F5"
@@ -37,7 +38,8 @@
             "targetSdkVersion": 34,
             "minSdkVersion": 24,
             "minifyEnabled": true,
-            "shrinkResources": true
+            "shrinkResources": true,
+            "proguardRules": "./proguard-rules.pro"
           }
         }
       ]
@@ -48,7 +50,7 @@
     "extra": {
       "privacyPolicyUrl": "https://sites.google.com/view/nave-privacy",
       "eas": {
-        "projectId": "f3a1fbe4-512e-4bca-acf7-9692751526a3"
+        "projectId": "f4a71723-b6e3-44c0-9f1a-035e261f66d9"
       },
       "router": {}
     },

@@ -1,195 +1,71 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, BackHandler } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, BackHandler, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { getQuestionsByPas } from '@/database/db';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const STORAGE_CORRECT_ANSWERS_KEY = 'correctAnswers';
-
-type Category = {
-  name: string;
-  questions: number;
-  icon: string;
-  description: string;
-};
+import { useLevelContext } from '@/utils/LevelContext';
 
 export default function Home() {
   const router = useRouter();
-  const [points, setPoints] = useState(0);
-  const [categories, setCategories] = useState<Category[]>([
-    {
-      questions: 0,
-      name: 'PAS 1',
-      icon: '🌑', // Lua nova — começo do ciclo.
-      description: 'Você está no início da missão. Conhecimento básico é seu combustível inicial.',
-    },
-    {
-      questions: 0,
-      name: 'PAS 2',
-      icon: '🛰️', // Satélite — representa navegação e observação precisa na fase intermediária.
-      description: 'Você está monitorando sua trajetória com precisão! Continue firme em sua missão espacial.',
-    },
-    {
-      questions: 0,
-      name: 'PAS 3',
-      icon: '🌟', // Estrela brilhante — simboliza o ápice, brilho máximo antes do pouso.
-      description: 'É hora de brilhar! Com todo o conhecimento acumulado, prepare-se para conquistar sua vaga na UnB.',
-    },
-  ]);
+  const { points, level, levelDescription, levelIcon, categories, loading, error, refreshData } = useLevelContext();
   const [refreshing, setRefreshing] = useState(false);
-  const [categoryLoading, setCategoryLoading] = useState<Record<string, boolean>>({
-    'PAS 1': false,
-    'PAS 2': false,
-    'PAS 3': false,
-  });
-  const [error, setError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState('');
-  const [dataLoaded, setDataLoaded] = useState(false);
-  const [level, setLevel] = useState('Cadete');
-  const [levelDescription, setLevelDescription] = useState('Início da jornada, aprendendo o básico.');
-  const [levelIcon, setLevelIcon] = useState('🪐');
+  const [showAchievement, setShowAchievement] = useState(false);
+  const [achievementName, setAchievementName] = useState('');
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.5)).current;
+  const [previousLevel, setPreviousLevel] = useState('Cadete');
 
-  // Personalizar o botão de voltar para impedir retorno ao quiz sem exibir alerta
   useFocusEffect(
     useCallback(() => {
       const handleBackPress = () => {
-        // Fecha o aplicativo diretamente ao pressionar o botão de voltar
         BackHandler.exitApp();
-        return true; // Indica que o evento foi tratado
+        return true;
       };
-
       const subscription = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
-      return () => subscription.remove(); // Remove o listener quando a tela perde foco
+      return () => subscription.remove();
     }, [])
   );
 
-  const calculateLevel = (points: number, categories: Category[]) => {
-    const totalQuestions = categories.reduce((sum, cat) => sum + cat.questions, 0);
-    const totalPointsPossible = totalQuestions * 10;
-
-    if (totalPointsPossible === 0) {
-      return {
-        name: 'Cadete',
-        description: 'Início da jornada, aprendendo o básico.',
-        icon: '🪐',
-      };
-    }
-
-    const levelThresholds = [
-      {
-        name: 'Cadete',
-        points: 0,
-        description: 'Início da jornada, aprendendo o básico.',
-        icon: '🎖️', // Medalha para o começo da carreira militar/espacial (cadete)
-      },
-      {
-        name: 'Astronauta',
-        points: Math.round(totalPointsPossible * 0.05),
-        description: 'Dominando o básico e explorando o espaço.',
-        icon: '👨‍🚀', // Astronauta representando o explorador espacial
-      },
-      {
-        name: 'Explorador\nEstelar',
-        points: Math.round(totalPointsPossible * 0.15),
-        description: 'Desbravando novos horizontes.',
-        icon: '🔭', // Telescópio para exploração e descoberta
-      },
-      {
-        name: 'Oficial\nSolar',
-        points: Math.round(totalPointsPossible * 0.35),
-        description: 'Comandando missões com experiência.',
-        icon: '☀️', // Sol para oficial solar, liderança luminosa
-      },
-      {
-        name: 'Comandante\nCelestial',
-        points: Math.round(totalPointsPossible * 0.55),
-        description: 'Liderando missões complexas.',
-        icon: '🪖', // Capacete de comandante/militar para autoridade e comando
-      },
-      {
-        name: 'Guardião\nGaláctico',
-        points: Math.round(totalPointsPossible * 0.75),
-        description: 'Protegendo o saber universal.',
-        icon: '🛡️', // Escudo para proteção do conhecimento
-      },
-      {
-        name: 'Mestre\nCósmico',
-        points: Math.round(totalPointsPossible * 0.9),
-        description: 'Dominando o cosmos do conhecimento.',
-        icon: '🌌', // Galáxia para domínio supremo
-      },
-    ];
-
-    for (let i = levelThresholds.length - 1; i >= 0; i--) {
-      if (points >= levelThresholds[i].points) {
-        return {
-          name: levelThresholds[i].name,
-          description: levelThresholds[i].description,
-          icon: levelThresholds[i].icon,
-        };
-      }
-    }
-    return {
-      name: 'Cadete',
-      description: 'Início da jornada, aprendendo o básico.',
-      icon: '🪐',
-    };
-  };
-
-  const loadData = useCallback(async () => {
-    try {
-      setError(null);
-      const saved = await AsyncStorage.getItem(STORAGE_CORRECT_ANSWERS_KEY);
-      const newPoints = saved ? parseInt(saved, 10) : 0;
-      setPoints(newPoints);
-
-      const updatedCategories = await Promise.all(
-        categories.map(async (category) => {
-          setCategoryLoading(prev => ({ ...prev, [category.name]: true }));
-          const questions = await getQuestionsByPas(category.name);
-          setCategoryLoading(prev => ({ ...prev, [category.name]: false }));
-          return {
-            ...category,
-            questions: questions.length,
-          };
-        })
-      );
-
-      setCategories(updatedCategories);
-      const levelData = calculateLevel(newPoints, updatedCategories);
-      setLevel(levelData.name);
-      setLevelDescription(levelData.description);
-      setLevelIcon(levelData.icon);
-      setDataLoaded(true);
-    } catch (error) {
-      const errMessage = error instanceof Error ? error.message : String(error);
-      if (errMessage.includes('no such column: pasName')) {
-        setError('Erro de estrutura de dados. Reinicie o app para corrigir.');
-      } else {
-        setError('Falha ao carregar missões. Tente novamente.');
-      }
-    }
-  }, [categories]);
-
   useFocusEffect(
     useCallback(() => {
-      const checkPoints = async () => {
-        try {
-          const saved = await AsyncStorage.getItem(STORAGE_CORRECT_ANSWERS_KEY);
-          const newPoints = saved ? parseInt(saved, 10) : 0;
-          setPoints(newPoints);
-          const levelData = calculateLevel(newPoints, categories);
-          setLevel(levelData.name);
-          setLevelDescription(levelData.description);
-          setLevelIcon(levelData.icon);
-        } catch (error) {
-          // Silent fail for simplicity
-        }
-      };
-      checkPoints();
-    }, [categories])
+      if (level !== previousLevel && previousLevel !== 'Cadete') {
+        showAchievementPopup(level);
+      }
+      setPreviousLevel(level);
+    }, [level, previousLevel])
   );
+
+  const showAchievementPopup = (newLevelName: string) => {
+    setAchievementName(newLevelName);
+    setShowAchievement(true);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 4,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const hideAchievementPopup = () => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 0.5,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setShowAchievement(false));
+  };
 
   useEffect(() => {
     const updateGreeting = () => {
@@ -199,16 +75,12 @@ export default function Home() {
       else if (hour >= 18 && hour < 24) setGreeting('Boa noite');
       else setGreeting('Boa madrugada');
     };
-
     updateGreeting();
-    if (!dataLoaded) {
-      loadData();
-    }
-  }, [dataLoaded, loadData]);
+  }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadData();
+    await refreshData();
     setRefreshing(false);
   };
 
@@ -241,7 +113,6 @@ export default function Home() {
             </View>
           </TouchableOpacity>
         </View>
-
         {error && (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
@@ -249,13 +120,17 @@ export default function Home() {
         )}
         <View style={styles.stats}>
           <View style={styles.statsRow}>
-            <View style={styles.statItem}>
+            <TouchableOpacity
+              style={styles.statItem}
+              onPress={() => router.push('/achievements')}
+              activeOpacity={0.7}
+            >
               <Text style={styles.statIcon}>{levelIcon}</Text>
               <View style={styles.statTextContainer}>
                 <Text style={styles.statLabel}>NÍVEL</Text>
                 <Text style={styles.statValue}>{level}</Text>
               </View>
-            </View>
+            </TouchableOpacity>
             <View style={styles.divider} />
             <View style={styles.statItem}>
               <Text style={styles.statIcon}>⭐</Text>
@@ -274,7 +149,7 @@ export default function Home() {
             style={styles.card}
             onPress={() => router.push({ pathname: '/intro', params: { pasName: category.name } })}
             activeOpacity={0.7}
-            disabled={category.questions === 0 || categoryLoading[category.name]}
+            disabled={category.questions === 0 || loading}
           >
             <Text style={styles.cardIcon}>{category.icon}</Text>
             <View style={styles.cardTextContainer}>
@@ -284,7 +159,7 @@ export default function Home() {
                 <Text style={styles.cardQuestions}>
                   {category.questions > 0 ? `${category.questions} missões` : '0 missões'}
                 </Text>
-                {categoryLoading[category.name] ? (
+                {loading ? (
                   <ActivityIndicator size="small" color="#3b82f6" />
                 ) : (
                   <Text style={[styles.cardAction, category.questions === 0 && styles.cardActionDisabled]}>
@@ -296,6 +171,18 @@ export default function Home() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      {showAchievement && (
+        <Animated.View style={[styles.popupContainer, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
+          <View style={styles.popup}>
+            <Text style={styles.popupTitle}>Conquista Desbloqueada!</Text>
+            <Text style={styles.popupIcon}>{levelIcon}</Text>
+            <Text style={styles.popupText}>{achievementName}</Text>
+            <TouchableOpacity onPress={hideAchievementPopup} style={styles.closeButton}>
+              <Text style={styles.closeButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      )}
     </SafeAreaView>
   );
 }
@@ -309,26 +196,8 @@ const styles = StyleSheet.create({
   subGreeting: { fontSize: 16, color: '#5a6b8c' },
   profileIcon: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#e6e9f0', justifyContent: 'center', alignItems: 'center' },
   profileText: { fontSize: 25, color: '#1a2d5a' },
-  stats: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 4
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 10,
-  },
+  stats: { flexDirection: 'column', alignItems: 'center', backgroundColor: '#fff', borderRadius: 10, padding: 15, marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 5, elevation: 4 },
+  statsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', width: '100%', marginBottom: 10 },
   statItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1 },
   statIcon: { fontSize: 24, color: '#3b82f6', marginRight: 10 },
   statTextContainer: { flexDirection: 'column', alignItems: 'center' },
@@ -347,4 +216,52 @@ const styles = StyleSheet.create({
   cardQuestions: { fontSize: 14, color: '#5a6b8c' },
   cardAction: { fontSize: 14, color: '#3b82f6', fontWeight: 'bold' },
   cardActionDisabled: { color: '#d1d5db' },
+  viewMore: { fontSize: 12, color: '#3b82f6', marginTop: 2 },
+  popupContainer: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 1000,
+  },
+  popup: {
+    width: '80%',
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  popupTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1a2d5a',
+    marginBottom: 10,
+  },
+  popupIcon: {
+    fontSize: 50,
+    color: '#3b82f6',
+    marginBottom: 10,
+  },
+  popupText: {
+    fontSize: 18,
+    color: '#1a2d5a',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  closeButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 5,
+  },
+  closeButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#fff',
+  },
 });

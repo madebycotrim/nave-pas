@@ -1,4 +1,4 @@
-import { firestore } from '@/services/firebase';
+import { firestore } from '@/database/configFirebase';
 import * as SQLite from 'expo-sqlite';
 import { collection, getDocs } from 'firebase/firestore';
 

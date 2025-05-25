@@ -83,6 +83,8 @@ export default function Quiz() {
   const [selectedQuestionCount, setSelectedQuestionCount] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(DEFAULT_QUESTION_TIME);
+  const [isQuizActive, setIsQuizActive] = useState<boolean>(true);
+  const [isAlertActive, setIsAlertActive] = useState<boolean>(false);
 
   // Carregar configurações do quiz
   useEffect(() => {
@@ -157,6 +159,7 @@ export default function Quiz() {
       const handleBackPress = () => {
         if (quizFinished || showQuestionModal) {
           // Se o quiz já terminou ou o modal de seleção de perguntas está aberto, permite voltar normalmente
+          setIsQuizActive(false); // Pausa o timer ao abandonar
           router.push('/(main)/home');
           return true;
         }
@@ -166,7 +169,10 @@ export default function Quiz() {
           'Tem certeza que deseja abandonar a missão? Seu progresso neste quiz será perdido no espaço.',
           [
             { text: 'Retornar', onPress: () => { }, style: 'cancel' },
-            { text: 'Abandonar', onPress: () => router.push('/(main)/home') }
+            { text: 'Abandonar', onPress: () => {
+              setIsQuizActive(false); // Pausa o timer ao abandonar
+              router.push('/(main)/home');
+            } }
           ],
           { cancelable: false }
         );
@@ -174,7 +180,10 @@ export default function Quiz() {
       };
 
       const subscription = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
-      return () => subscription.remove(); // Remove o listener quando a tela perde foco
+      return () => {
+        subscription.remove(); // Remove o listener quando a tela perde foco
+        // Não definir setIsQuizActive(false) aqui para evitar pausar o timer ao perder foco temporariamente
+      };
     }, [quizFinished, showQuestionModal, router])
   );
 
@@ -202,20 +211,33 @@ export default function Quiz() {
     }
   };
 
-  // Lidar com tempo esgotado
+  // Lidar com tempo esgotado, verificando se o quiz ainda está ativo
   const handleTimeUp = () => {
+    if (!isQuizActive) {
+      console.log("Tempo esgotado, mas quiz já abandonado. Ignorando alerta.");
+      return; // Não exibe alerta se o quiz não estiver ativo
+    }
     if (simulatedMode) {
       setQuizFinished(true);
       updateQuizStatsOnFinish(); // Atualiza estatísticas ao finalizar por tempo esgotado
-      Alert.alert('Tempo esgotado!', 'O tempo total do quiz no Modo Simulado acabou.');
-    } else if (currentQuestion && !showAnswerCard) {
-      Alert.alert('Tempo esgotado!', 'Você não respondeu a tempo.');
-      setTempSelectedAnswer(null);
-      setSelectedAnswer(null);
-      setIsCorrect(false);
-      setSessionStreak(0);
-      setSessionTotalAnswered(prev => prev + 1);
-      setShowAnswerCard(true);
+      setIsAlertActive(true); // Marca que um alerta está ativo
+      Alert.alert('Tempo esgotado!', 'O tempo total do quiz no Modo Simulado acabou.', [
+        { text: 'OK', onPress: () => setIsAlertActive(false) } // Libera o estado ao fechar o alerta
+      ]);
+    } else if (currentQuestion && !showAnswerCard && !isAlertActive) {
+      setIsAlertActive(true); // Marca que um alerta está ativo
+      Alert.alert('Tempo esgotado!', 'Você não respondeu a tempo. Esta pergunta será ignorada.', [
+        {
+          text: 'OK',
+          onPress: () => {
+            setIsAlertActive(false); // Libera o estado ao fechar o alerta
+            if (!quizFinished) {
+              setShowAnswerCard(false);
+              selectNextQuestion(); // Avança para a próxima pergunta apenas após fechar o alerta
+            }
+          }
+        }
+      ]);
     }
   };
 
@@ -244,7 +266,7 @@ export default function Quiz() {
     updateConfigs();
     if (availableQuestions.length <= 1) {
       setQuizFinished(true);
-      updateQuizStatsOnFinish(); // Atualiza estatísticas apenas ao finalizar
+      updateQuizStatsOnFinish();
       return;
     }
     const remainingQuestions = currentQuestion
@@ -252,7 +274,7 @@ export default function Quiz() {
       : availableQuestions;
     if (remainingQuestions.length === 0) {
       setQuizFinished(true);
-      updateQuizStatsOnFinish(); // Atualiza estatísticas apenas ao finalizar
+      updateQuizStatsOnFinish();
       return;
     }
     const randomIndex = Math.floor(Math.random() * remainingQuestions.length);
@@ -268,6 +290,10 @@ export default function Quiz() {
     setIsCorrect(null);
     if (!simulatedMode) {
       setTimeLeft(quizTimerValue);
+    } else {
+      // No modo simulado, o tempo restante é mantido como o tempo global
+      // Mas garantimos que não seja menor que 0
+      setTimeLeft(prev => (prev < 0 ? 0 : prev));
     }
   };
 
@@ -331,16 +357,18 @@ export default function Quiz() {
     setShowAnswerCard(true);
     if (simulatedMode) {
       setTimeout(() => {
-        setShowAnswerCard(false);
-        selectNextQuestion();
-      }, 700);
+        if (!quizFinished) {
+          setShowAnswerCard(false);
+          selectNextQuestion();
+        }
+      }, 1000); // Aumentado para 1000ms para evitar conflitos
     }
   };
 
   // Sair do quiz sem salvar estatísticas
   const handleExit = () => {
+    setIsQuizActive(false); // Pausa o timer ao abandonar o quiz
     router.push('/(main)/home');
-    // Não chama updateQuizStatsOnFinish aqui para não salvar pontos ao abandonar
   };
 
   // Normalizar resposta correta
@@ -378,6 +406,7 @@ export default function Quiz() {
           onStart={startQuizWithSelectedQuestions}
           onClose={() => {
             setShowQuestionModal(false);
+            setIsQuizActive(false); // Pausa o timer ao fechar o modal e voltar para home
             router.push('/(main)/home');
           }}
         />
@@ -406,14 +435,14 @@ export default function Quiz() {
   const showOnlyCorrect = showFeedback && !showExplanations;
   const showVisualFeedback = !simulatedMode && showCorrectOnError;
   const showSelectedHighlight = !simulatedMode && !showCorrectOnError;
-
+  
   return (
     <SafeAreaView style={styles.container}>
       <ProgressBar progress={progress} style={styles.progressBar} color="#1f53bd" />
       <Text style={styles.progressText}>{currentQuestionIndex + 1}/{totalQuestions}</Text>
       <QuizTimer
         enabled={simulatedMode || quizTimerEnabled}
-        running={simulatedMode ? true : !showAnswerCard}
+        running={isQuizActive && (simulatedMode ? !quizFinished && !showQuestionModal : !showAnswerCard)}
         duration={simulatedMode ? totalSimulatedTime : quizTimerValue}
         onTimeUp={handleTimeUp}
         timeLeft={timeLeft}
@@ -493,6 +522,7 @@ export default function Quiz() {
 }
 
 const styles = StyleSheet.create({
+
   container: { flex: 1, backgroundColor: '#f9fafb' },
   progressBar: { height: 8, borderRadius: 4, marginTop: 16, width: '90%', alignSelf: 'center' },
   progressText: { marginTop: 4, fontSize: 14, textAlign: 'center', color: '#555', fontWeight: '500', width: '90%', alignSelf: 'center' },

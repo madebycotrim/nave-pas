@@ -7,6 +7,17 @@ export type WorksByCategory = {
   musicas: { name: string }[];
 };
 
+export type PasInfo = {
+  explanation: string;
+  topics: string;
+  tips: string;
+  works: WorksByCategory;
+};
+
+export type PasInfoMap = {
+  [key: string]: PasInfo;
+};
+
 export const pasWorks: { [key: string]: WorksByCategory } = {
   "PAS 1": {
     "literarias": [
@@ -153,4 +164,80 @@ export const pasWorks: { [key: string]: WorksByCategory } = {
       { "name": "Tico-tico no fubá – Zequinha de Abreu" }
     ]
   }
-}
+};
+
+export const pasInfo: PasInfoMap = {
+  'PAS 1': {
+    explanation:
+      'O PAS 1 é a primeira etapa da sua jornada rumo à UnB, astronauta! 🚀 Nessa fase, você vai mostrar que domina os conteúdos básicos da 1ª série do ensino médio, formando a base sólida para o restante do seu percurso. É o momento de consolidar fundamentos essenciais para o seu sucesso.',
+    topics: `
+📚 Linguagens e Códigos:
+- Língua Portuguesa: interpretação de textos, gramática, análise linguística, coesão e coerência.
+- Literatura: gêneros literários, Quinhentismo, Barroco, Arcadismo.
+- Filosofia: Pré-Socráticos, Sócrates, Platão, Aristóteles, Filosofia Helenística.
+
+🔬 Ciências da Natureza:
+- Biologia: bioquímica, citologia, metabolismo energético, ecologia.
+- Química: química geral, propriedades da matéria, transformações físicas, misturas e separações, leis ponderais, tabela periódica, ligações químicas, estequiometria, química ambiental.
+- Física: cinemática, dinâmica, hidrostática, estática, gravitação.
+
+🧠 Matemática:
+- Matemática básica, conjuntos, funções, função do 1º e 2º grau, função exponencial, logaritmo, progressões aritmética e geométrica, geometria plana.
+
+🌍 Ciências Humanas:
+- História: Idade Antiga (Grécia e Roma), Idade Média, Renascimento, Reformas Religiosas, Idade Moderna (Absolutismo, Mercantilismo, Liberalismo, Iluminismo), Brasil Colonial.
+- Geografia: regionalização, geografia urbana, demografia, geografia agrária, cartografia, geografia ambiental.
+    `,
+    tips:
+      'Dica de astronauta: fortaleça seu entendimento dos conceitos fundamentais e pratique bastante a leitura crítica de diferentes tipos de textos. O PAS 1 não cobra obras literárias obrigatórias, mas ter contato com textos variados vai ampliar sua capacidade de interpretação e análise, habilidades essenciais para todas as provas.',
+    works: pasWorks['PAS 1'],
+  },
+  'PAS 2': {
+    explanation:
+      'Parabéns por alcançar a segunda órbita do conhecimento! 🪐 No PAS 2, você vai aprofundar seus estudos sobre os conteúdos da 2ª série do ensino médio, consolidando temas importantes e mostrando maturidade no raciocínio e análise crítica.',
+    topics: `
+📚 Linguagens e Códigos:
+- Língua Portuguesa: morfossintaxe do período simples e composto, pontuação, semântica, tipos e gêneros textuais, interpretação de texto.
+- Literatura: Romantismo, Realismo, Naturalismo, Parnasianismo, Simbolismo.
+
+🔬 Ciências da Natureza:
+- Biologia: taxonomia, zoologia, microbiologia, botânica.
+- Química: química inorgânica, soluções, termoquímica.
+- Física: termologia, óptica, ondulatória.
+
+🧠 Matemática:
+- Função trigonométrica, geometria espacial, análise combinatória, probabilidade, estatística.
+
+🌍 Ciências Humanas:
+- História: Brasil Império, Revolução Industrial, Revolução Francesa, Período Napoleônico, Europa no Século XIX, América no Século XIX, neocolonialismo e imperialismo.
+- Geografia: fases do capitalismo, industrialização, estruturas produtivas, regionalização, geografia urbana, geografia agrária e espaço rural.
+    `,
+    tips:
+      'Dica de astronauta: estude com atenção as obras literárias obrigatórias, destacando personagens, temas centrais e contextos histórico-sociais. Desenvolva a leitura ativa, anotando ideias principais e fazendo conexões entre textos e contexto. Além disso, resolva muitos exercícios para fixar os conceitos matemáticos e científicos.',
+    works: pasWorks['PAS 2'],
+  },
+  'PAS 3': {
+    explanation:
+      'Você está prestes a pousar na UnB! 🌍 O PAS 3 é a etapa decisiva que avalia todo o conhecimento da 3ª série do ensino médio e sua capacidade de análise avançada. Prepare-se para demonstrar domínio e segurança para essa missão final!',
+    topics: `
+📚 Linguagens e Códigos:
+- Língua Portuguesa: análise sintática, pontuação, semântica, tipologias e gêneros textuais, interpretação de texto.
+- Literatura: vanguardas europeias, fases do Modernismo, literatura contemporânea.
+
+🔬 Ciências da Natureza:
+- Biologia: bioquímica, citologia, genética, biotecnologia, origem da vida e evolução, histologia animal, fisiologia humana.
+- Química: química orgânica, termoquímica, cinética química, equilíbrio químico, eletroquímica, radioatividade.
+- Física: eletrostática, eletrodinâmica, eletromagnetismo, física moderna.
+
+🧠 Matemática:
+- Geometria analítica, números complexos, polinômios, matrizes e determinantes, sistemas lineares.
+
+🌍 Ciências Humanas:
+- História: 1ª Guerra Mundial, totalitarismo (nazismo, fascismo, franquismo), crise de 1929, 2ª Guerra Mundial, Guerra Fria, história do Brasil (República Velha, Era Vargas, República Populista, Ditadura Militar).
+- Geografia: ordens mundiais, capitalismo e globalização, blocos econômicos, geopolítica.
+    `,
+    tips:
+      'Dica de astronauta: aprofunde seus estudos nas obras literárias, focando em temas, estilo do autor, contexto histórico e relevância social. Pratique redações com temas atuais e argumentativos para ganhar confiança. Também revise bastante as disciplinas exatas e naturais para estar afiado no dia da prova.',
+    works: pasWorks['PAS 3'],
+  },
+};

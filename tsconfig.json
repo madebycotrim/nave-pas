@@ -1,50 +1,31 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "esnext",
-    "module": "esnext",
+    "strict": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "@/database/*": [
-        "./database/*"
-      ],
-      "@/services/*": [
-        "./services/*"
-      ],
-      "@/components/*": [
-        "./components/*"
-      ],
-      "@/utils/*": [
-        "./utils/*"
-      ],
-      "@/assets/*": [
-        "./assets/*"
-      ]
+      "@/*": ["*"],
+      "@/database/*": ["database/*"],
+      "@/services/*": ["services/*"],
+      "@/components/*": ["components/*"],
+      "@/utils/*": ["utils/*"],
+      "@/assets/*": ["assets/*"]
     },
-    "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "jsx": "react-native",
-    "sourceMap": true,
-    "lib": [
-      "ESNext",
-      "DOM"
-    ]
+    "module": "esnext",
+    "target": "esnext"
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "expo-env.d.ts",
-    ".expo/types/**/*.ts"
+    "app/**/*",
+    "database/**/*",
+    "services/**/*",
+    "components/**/*",
+    "utils/**/*",
+    "assets/**/*",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "build",
-    ".expo"
-  ]
+  "exclude": ["node_modules", "dist", "build"]
 }

@@ -3,7 +3,7 @@ module.exports = function (api) {
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-     // 'transform-remove-console',
+      'transform-remove-console',
       [
         'module-resolver',
         {

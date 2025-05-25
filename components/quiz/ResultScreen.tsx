@@ -25,6 +25,9 @@ export default function ResultScreen({ sessionScore, sessionTotalAnswered, sessi
     subMessage = 'Cada tentativa é um passo para o sucesso!';
   }
 
+  // Define o valor a ser exibido para a maior sequência, mostrando 0 se for menor que 3
+  const displayStreak = sessionStreak >= 3 ? sessionStreak : 0;
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -56,7 +59,7 @@ export default function ResultScreen({ sessionScore, sessionTotalAnswered, sessi
             <View style={styles.separatorLine} />
             <View style={[styles.statItem, sessionStreak >= 5 && styles.streakHighlight]}>
               <Ionicons name="flame-outline" size={24} color="#FF5252" style={styles.statIcon} />
-              <Text style={[styles.statValue, sessionStreak >= 5 && styles.streakValue]}>{sessionStreak}</Text>
+              <Text style={[styles.statValue, sessionStreak >= 5 && styles.streakValue]}>{displayStreak}</Text>
               <Text style={[styles.statLabel, sessionStreak >= 5 && styles.streakLabel]}>Maior Sequência</Text>
             </View>
           </View>

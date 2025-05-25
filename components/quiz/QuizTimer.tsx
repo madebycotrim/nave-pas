@@ -9,7 +9,7 @@ interface QuizTimerProps {
   onTimeUp: () => void;
   timeLeft: number;
   setTimeLeft: React.Dispatch<React.SetStateAction<number>>;
-  isGlobalTimer?: boolean; // Indica se o timer é global (para modo simulado)
+  isGlobalTimer?: boolean;
 }
 
 export default function QuizTimer({
@@ -22,36 +22,44 @@ export default function QuizTimer({
   isGlobalTimer = false,
 }: QuizTimerProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const isActiveRef = useRef<boolean>(true); // Para verificar se o timer ainda está ativo
 
   useEffect(() => {
+    isActiveRef.current = true; // Marca como ativo ao montar ou atualizar
     if (enabled && running) {
+      // Limpa qualquer intervalo existente antes de iniciar um novo
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
       timerRef.current = setInterval(() => {
         setTimeLeft((prev) => {
           const newTime = prev - 1;
-          if (newTime <= 0) {
-            onTimeUp();
+          if (newTime <= 0 && isActiveRef.current) {
+            clearInterval(timerRef.current as NodeJS.Timeout);
+            onTimeUp(); // Só chama onTimeUp se o timer ainda estiver ativo
           }
           return newTime >= 0 ? newTime : 0;
         });
       }, 1000);
+    } else {
+      // Limpa o intervalo se enabled ou running forem false
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
     }
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      isActiveRef.current = false; // Marca como inativo ao desmontar
+      if (timerRef.current) {
+        clearInterval(timerRef.current); // Limpa o intervalo ao desmontar
+      }
     };
   }, [enabled, running, setTimeLeft, onTimeUp]);
-
-  useEffect(() => {
-    if (timeLeft <= 0 && enabled && running) {
-      onTimeUp();
-    }
-  }, [timeLeft, onTimeUp, enabled, running]);
 
   if (!enabled || !running) return null;
 
   const progress = timeLeft / duration;
 
-  // Formata o tempo restante para minutos e segundos se for um timer global
   const formatTime = (seconds: number) => {
     if (isGlobalTimer) {
       const minutes = Math.floor(seconds / 60);
@@ -93,3 +101,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+  
