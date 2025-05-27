@@ -102,6 +102,7 @@ export const LevelProvider = ({ children }: { children: React.ReactNode }) => {
                         return { ...category, questions: questions.length };
                     } catch (err) {
                         console.warn(`Erro ao carregar perguntas para ${category.name}:`, err);
+                        setError(`Falha ao carregar dados de ${category.name}.`);
                         return category;
                     }
                 })
@@ -118,7 +119,7 @@ export const LevelProvider = ({ children }: { children: React.ReactNode }) => {
         } finally {
             setLoading(false);
         }
-    }, [categories, calculateLevel]);
+    }, [calculateLevel]); // Removido 'categories' da lista de dependências
 
     const refreshData = useCallback(async () => {
         isDataLoaded.current = false;

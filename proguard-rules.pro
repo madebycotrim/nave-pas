@@ -8,7 +8,7 @@
     @com.facebook.react.bridge.ReactMethod <methods>;
 }
 
-# Manter interfaces Javascript do WebView (se usar)
+# Manter interfaces Javascript do WebView (se usar react-native-webview)
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
@@ -19,26 +19,33 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Evitar obfuscação das classes usadas em Firebase (se usar)
+# Manter classes do Firebase e Google Services (usado para logs e outros serviços)
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.** { *; }
 
-# Caso use SQLite via expo-sqlite, pode manter tudo assim:
--keep class expo.modules.sqlite.** { *; }
+# Manter classes do Expo e módulos específicos (como expo-sqlite, expo-router)
+-keep class expo.modules.** { *; }
+-keep class expo.core.** { *; }
 
-# Mantém classes de serialização Gson (se usar)
+# Manter classes de serialização Gson (usado por algumas dependências do Expo e Firebase)
 -keep class com.google.gson.** { *; }
 -keepattributes Signature
 -keepattributes *Annotation*
 
-# Regras para evitar remover classes usadas via reflexão (ajuste se usar outras libs)
+# Manter classes usadas via reflexão (comum em dependências como Dagger ou outras injeções)
 -keepclassmembers class * {
     @javax.inject.Inject <init>(...);
 }
 
-# Proibir otimizações que possam quebrar
+# Manter classes específicas do React Native SVG (usado no AdvancedTimer e Quiz)
+-keep class com.horcrux.svg.** { *; }
+
+# Manter classes de AsyncStorage (usado para armazenamento local)
+-keep class com.reactnativecommunity.asyncstorage.** { *; }
+
+# Evitar otimizações agressivas que possam quebrar o app
 -dontoptimize
 -dontpreverify
 
-# Ativa warnings (útil para debug)
+# Ativar warnings para debug (descomente se precisar de mais detalhes)
 #-printmapping mapping.txt

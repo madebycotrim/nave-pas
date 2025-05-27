@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 interface QuestionCountModalProps {
@@ -9,7 +10,8 @@ interface QuestionCountModalProps {
   onSelectCount: (count: number) => void;
   selectedCount: number | null;
   onStart: () => void;
-  onClose: () => void; // Adicionado para fechar o modal
+  onClose: () => void;
+  simulatedMode?: boolean; // Adicionado para ativar lógica específica do modo simulado
 }
 
 export default function QuestionCountModal({
@@ -19,6 +21,7 @@ export default function QuestionCountModal({
   selectedCount,
   onStart,
   onClose,
+  simulatedMode = false,
 }: QuestionCountModalProps) {
   const router = useRouter();
   const [questionOptions, setQuestionOptions] = useState<number[]>([]);
@@ -27,26 +30,51 @@ export default function QuestionCountModal({
   useEffect(() => {
     if (totalQuestions > 0) {
       const options: number[] = [];
-      if (totalQuestions <= 4) {
-        for (let i = 1; i <= totalQuestions; i++) {
-          options.push(i);
+      if (simulatedMode) {
+        // No modo simulado, começa a partir de 10 perguntas
+        if (totalQuestions >= 10) {
+          const startValue = 10;
+          const proportions = [0.5, 0.75, 1];
+          options.push(startValue);
+          proportions.forEach(prop => {
+            const num = Math.floor(totalQuestions * prop);
+            if (num >= startValue && !options.includes(num)) {
+              options.push(num);
+            }
+          });
+          if (!options.includes(totalQuestions)) {
+            options.push(totalQuestions);
+          }
+          options.sort((a, b) => a - b);
+        } else {
+          // Se houver menos de 10 perguntas, usa todas disponíveis
+          for (let i = 1; i <= totalQuestions; i++) {
+            options.push(i);
+          }
         }
       } else {
-        const proportions = [0.25, 0.5, 0.75, 1];
-        proportions.forEach(prop => {
-          const num = Math.floor(totalQuestions * prop);
-          if (num >= 1 && !options.includes(num)) {
-            options.push(num);
+        // Lógica padrão para modo não simulado
+        if (totalQuestions <= 4) {
+          for (let i = 1; i <= totalQuestions; i++) {
+            options.push(i);
           }
-        });
-        if (!options.includes(totalQuestions)) {
-          options.push(totalQuestions);
+        } else {
+          const proportions = [0.25, 0.5, 0.75, 1];
+          proportions.forEach(prop => {
+            const num = Math.floor(totalQuestions * prop);
+            if (num >= 1 && !options.includes(num)) {
+              options.push(num);
+            }
+          });
+          if (!options.includes(totalQuestions)) {
+            options.push(totalQuestions);
+          }
+          options.sort((a, b) => a - b);
         }
-        options.sort((a, b) => a - b);
       }
       setQuestionOptions(options);
     }
-  }, [totalQuestions]);
+  }, [totalQuestions, simulatedMode]);
 
   const handleCustomCount = () => {
     const num = parseInt(customCount, 10);
@@ -63,7 +91,7 @@ export default function QuestionCountModal({
   };
 
   const handleCancel = () => {
-    onClose(); // Chama a função de fechar o modal
+    onClose();
   };
 
   return (
@@ -73,12 +101,12 @@ export default function QuestionCountModal({
       transparent
       accessibilityHint="Selecione a quantidade de perguntas para o quiz"
       statusBarTranslucent={true}
-      onRequestClose={onClose} // Fecha o modal ao pressionar o botão de voltar no Android
+      onRequestClose={onClose}
     >
       <TouchableOpacity
         style={styles.modalContainer}
         activeOpacity={1}
-        onPress={onClose} // Fecha o modal ao clicar fora
+        onPress={onClose}
       >
         <KeyboardAwareScrollView
           keyboardShouldPersistTaps="handled"
@@ -88,14 +116,14 @@ export default function QuestionCountModal({
           showsVerticalScrollIndicator={false}
           enableAutomaticScroll={true}
           bounces={false}
-          onStartShouldSetResponder={() => true} // Permite que o scroll capture eventos
+          onStartShouldSetResponder={() => true}
         >
           <TouchableOpacity
             style={styles.modalContent}
             activeOpacity={1}
-            onPress={() => {}} // Evita que o clique no conteúdo feche o modal
+            onPress={() => { }}
           >
-            <Text style={styles.modalTitle}>Escolha a Quantidade de Perguntas</Text>
+            <Text style={styles.modalTitle}>Defina quantas perguntas deseja responder</Text>
             <Text style={styles.modalSubtitle}>
               Total Disponível: {totalQuestions} perguntas
             </Text>
@@ -143,7 +171,13 @@ export default function QuestionCountModal({
                   activeOpacity={0.7}
                   accessibilityLabel="Confirmar quantidade personalizada de perguntas"
                 >
-                  <Text style={styles.customInputButtonText}>Confirmar</Text>
+                  <Ionicons
+                    name="checkmark-outline"
+                    size={24}
+                    color={'#fff'}
+
+                  />
+
                 </TouchableOpacity>
               </View>
             </View>
@@ -167,7 +201,7 @@ export default function QuestionCountModal({
                 activeOpacity={0.7}
                 accessibilityLabel="Iniciar quiz com a quantidade selecionada"
               >
-                <Text style={styles.startButtonText}>Iniciar Quiz</Text>
+                <Text style={styles.startButtonText}>Iniciar Quiz! ➔</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
@@ -189,7 +223,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 30,
-    paddingBottom: 50, // Espaço extra para garantir visibilidade acima do teclado
+    paddingBottom: 50,
   },
   modalContent: {
     backgroundColor: '#fff',
@@ -213,13 +247,13 @@ const styles = StyleSheet.create({
   modalSubtitle: {
     fontSize: 16,
     color: '#6a7b9c',
-    marginBottom: 24,
+    marginBottom: 18,
     textAlign: 'center',
   },
   optionsContainer: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 12,
   },
   optionButton: {
     backgroundColor: '#f8f9fc',
@@ -227,7 +261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 12,
     marginBottom: 10,
-    width: '85%',
+    width: '100%',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#e0e4e9',
@@ -247,11 +281,10 @@ const styles = StyleSheet.create({
   },
   customInputContainer: {
     width: '100%',
-    alignItems: 'center',
     marginBottom: 24,
   },
   customInputLabel: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#1a2d5a',
     marginBottom: 12,
     fontWeight: '500',
@@ -259,7 +292,6 @@ const styles = StyleSheet.create({
   customInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '85%',
   },
   customInput: {
     flex: 1,
@@ -300,28 +332,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
- 
   },
   cancelButtonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
-    marginLeft: 8,
+    fontWeight: '700',
+
   },
   startButton: {
     backgroundColor: '#3b82f6',
     paddingVertical: 14,
-    paddingHorizontal: 28,
+    paddingHorizontal: 18,
     borderRadius: 12,
     alignItems: 'center',
-  
   },
   disabledStartButton: {
     backgroundColor: '#b0c4fc',
     opacity: 0.7,
   },
   startButtonText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: '#fff',
   },

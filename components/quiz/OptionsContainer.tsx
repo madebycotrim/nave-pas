@@ -13,6 +13,7 @@ interface OptionsContainerProps {
   correctAnswer: string | boolean | null;
   showVisualFeedback: boolean;
   showSelectedHighlight: boolean;
+  simulatedMode?: boolean;
 }
 
 export default function OptionsContainer({
@@ -24,6 +25,7 @@ export default function OptionsContainer({
   correctAnswer,
   showVisualFeedback,
   showSelectedHighlight,
+  simulatedMode = false,
 }: OptionsContainerProps) {
   const getButtonStyle = (option: string | boolean) => {
     const isSelected = selectedAnswer === option;
@@ -52,6 +54,14 @@ export default function OptionsContainer({
     return '#2563eb'; // Default blue for selected without feedback
   };
 
+  const getIconName = (option: string | boolean) => {
+    const isSelected = selectedAnswer === option;
+    if (isAnswered && isSelected) {
+      return 'checkmark-done-outline';
+    }
+    return 'checkmark-outline';
+  };
+
   const renderOptions = () => {
     if (!question.options && question.type === 'truefalse') {
       return (
@@ -66,7 +76,7 @@ export default function OptionsContainer({
               <Text style={styles.optionText}>Certo</Text>
               {selectedAnswer === true && (
                 <Ionicons
-                  name="checkmark-circle"
+                  name={getIconName(true)}
                   size={18}
                   color={getIconColor(true)}
                   style={styles.selectedIcon}
@@ -84,7 +94,7 @@ export default function OptionsContainer({
               <Text style={styles.optionText}>Errado</Text>
               {selectedAnswer === false && (
                 <Ionicons
-                  name="checkmark-circle"
+                  name={getIconName(false)}
                   size={18}
                   color={getIconColor(false)}
                   style={styles.selectedIcon}
@@ -92,10 +102,33 @@ export default function OptionsContainer({
               )}
             </View>
           </TouchableOpacity>
+          {simulatedMode && (
+            <TouchableOpacity
+              style={getButtonStyle('em_branco')}
+              onPress={() => onAnswer('em_branco')}
+              disabled={isAnswered}
+              accessibilityLabel="Opção Em Branco"
+            >
+              <View style={styles.optionContent}>
+                <Text style={styles.optionText}>Em Branco</Text>
+                {selectedAnswer === 'em_branco' && (
+                  <Ionicons
+                    name={getIconName('em_branco')}
+                    size={18}
+                    color={getIconColor('em_branco')}
+                    style={styles.selectedIcon}
+                  />
+                )}
+              </View>
+            </TouchableOpacity>
+          )}
         </>
       );
     } else if (question.options) {
-      return question.options.map((option, index) => (
+      const optionsToRender = simulatedMode 
+        ? [...question.options, 'Em Branco'] 
+        : question.options;
+      return optionsToRender.map((option, index) => (
         <TouchableOpacity
           key={index}
           style={getButtonStyle(option)}
@@ -107,7 +140,7 @@ export default function OptionsContainer({
             <Text style={styles.optionText}>{option}</Text>
             {selectedAnswer === option && (
               <Ionicons
-                name="checkmark-circle"
+                name={getIconName(option)}
                 size={18}
                 color={getIconColor(option)}
                 style={styles.selectedIcon}
@@ -157,15 +190,15 @@ const styles = StyleSheet.create({
     color: '#333',
     flexShrink: 1,
     flexWrap: 'wrap',
-    textAlign: 'left', // Align text to the left for better spacing
+    textAlign: 'left',
   },
   optionContent: {
     flexDirection: 'row',
-    justifyContent: 'space-between', // Space between text and icon
+    justifyContent: 'space-between',
     alignItems: 'center',
-    width: '100%', // Ensure full width usage
+    width: '100%',
   },
   selectedIcon: {
-    marginLeft: 8, // Small margin for spacing
+    marginLeft: 8,
   },
 });

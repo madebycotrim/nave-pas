@@ -29,8 +29,8 @@ const STORAGE_KEYS = {
 const useSettings = () => {
   const [quizTimerEnabled, setQuizTimerEnabled] = useState(false);
   const [quizTimerValue, setQuizTimerValue] = useState(30);
-  const [showExplanations, setShowExplanations] = useState(true);
-  const [showCorrectOnError, setShowCorrectOnError] = useState(true);
+  const [showExplanations, setShowExplanations] = useState(false);
+  const [showCorrectOnError, setShowCorrectOnError] = useState(false);
   const [simulatedMode, setSimulatedMode] = useState(false);
   const [lastSyncDate, setLastSyncDate] = useState<string | null>(null);
   const [stats, setStats] = useState({
@@ -71,8 +71,8 @@ const useSettings = () => {
         });
         setQuizTimerEnabled(timerEnabled === 'true');
         setQuizTimerValue(timerValue ? parseInt(timerValue, 10) : 30);
-        setShowExplanations(explanations !== 'false');
-        setShowCorrectOnError(correctOnError !== 'false');
+        setShowExplanations(explanations === 'true');
+        setShowCorrectOnError(correctOnError === 'true');
         setSimulatedMode(simulated === 'true');
         setLastSyncDate(syncTimestamp ? formatDate(syncTimestamp) : null);
       } catch (err) {
@@ -168,7 +168,7 @@ export default function SettingsScreen() {
   const statsSectionStyle: ViewStyle = useMemo(() => showStatsSection ? ({
     backgroundColor: '#e0e7ff', borderBottomLeftRadius: 10, borderBottomRightRadius: 10,
     padding: 16, marginHorizontal: 0, minHeight: 80, borderTopWidth: 0, position: 'relative',
-    top: -20, zIndex: -1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start',
+    top: -15, zIndex: -1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start',
     overflow: 'hidden', elevation: 0, shadowOpacity: 0,
   }) : ({}), [showStatsSection]);
 
@@ -268,12 +268,12 @@ export default function SettingsScreen() {
           value={showCorrectOnError} onValueChange={handleFeedbackChange} disabled={simulatedMode}
           containerStyle={simulatedMode ? disabledBySimulatedStyle : {}} />
         <SettingsItem key={`simulated-${renderKey}`} label="Modo Simulado"
-          description="Sem correção imediata. Tempo estimado ~1 min por pergunta. Resultado ao final."
+          description="Sem feedback imediato. Tempo de ~1 min por pergunta. Resumo de acertos e erros ao final."
           value={simulatedMode} onValueChange={setSimulatedMode} />
         {simulatedMode && (
           <View style={[{ marginTop: 0, marginBottom: 6 }, simulatedInfoStyle]}>
             <Text style={{ color: '#3730a3', fontSize: 13 }}>
-              <Text style={{ fontWeight: 'bold' }}>Modo Simulado:</Text> Quiz sem feedback imediato. As respostas corretas não são mostradas durante o quiz. Ao final, é exibido apenas um resumo com a quantidade de acertos e erros, simulando o ambiente de uma prova real. O tempo total é calculado com base na quantidade de perguntas.
+              <Text style={{ fontWeight: 'bold' }}>Modo Simulado:</Text> Ambiente de prova real: sem correção durante o quiz, sem feedback imediato e com resumo final. Tipo A: 1 erro anula 1 acerto. Tipo C: +2 por acerto, -0,667 por erro. Tempo estimado: cerca de 1 minuto por questão.
             </Text>
           </View>
         )}
@@ -303,6 +303,6 @@ const styles = StyleSheet.create({
   successText: { color: '#065f46', fontSize: 14, textAlign: 'center', flex: 1 },
   feedbackIcon: { marginRight: 10 },
   syncInfo: { fontSize: 12, color: '#666', textAlign: 'center', marginTop: 5, marginBottom: 10 },
-  statsButton: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', padding: 16, borderRadius: 10, marginBottom: 10, elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
+  statsButton: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', padding: 16, borderRadius: 10, marginBottom: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
   statsButtonText: { fontSize: 16, fontWeight: '600', color: '#333' },
 });

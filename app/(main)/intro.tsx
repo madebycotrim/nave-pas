@@ -164,10 +164,11 @@ export default function Intro() {
                 {quizSettings.simulatedMode && (
                   <View style={styles.quizSettingExplanation}>
                     <Text style={styles.explanationText}>
-                      <Text style={styles.boldExplanationText}>Modo Simulado:</Text> Quiz sem feedback imediato. As respostas corretas não são mostradas durante o quiz. Ao final, é exibido apenas um resumo com a quantidade de acertos e erros, simulando o ambiente de uma prova real.
+                      <Text style={styles.boldExplanationText}>Modo Simulado:</Text> Quiz sem feedback imediato. As respostas corretas não são mostradas durante o quiz. Ao final, é exibido apenas um resumo com a quantidade de acertos e erros, simulando o ambiente de uma prova real. Para questões de Certo ou Errado, aplica-se a regra "2 erradas anulam 1 certa" na pontuação ajustada.
                     </Text>
                   </View>
                 )}
+
                 {!quizSettings.quizTimerEnabled && !quizSettings.showExplanations && !quizSettings.simulatedMode && (
                   <TouchableOpacity
                     style={styles.settingsLinkContainer}
@@ -187,7 +188,6 @@ export default function Intro() {
             </>
           )}
         </View>
-
 
         <TouchableOpacity
           style={styles.button}
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: '#2563eb',
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderRadius: 6,
     marginTop: 20,
     alignItems: 'center',
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
   },
   buttonText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
     color: '#fff',
   },
@@ -418,7 +418,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 8,
     padding: 15,
-    marginBottom: 20,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },

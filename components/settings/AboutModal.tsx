@@ -46,31 +46,42 @@ export default function AboutModal({ visible, onClose }: AboutModalProps) {
                         {/* Conteúdo rolável */}
                         <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={true} nestedScrollEnabled={true} >
                             <TouchableOpacity activeOpacity={1} style={styles.scrollContentWrapper}>
+                                <Text style={styles.modalDescription}>
+                                    Seja bem-vindo ao <Text style={styles.boldText}>NAVE PAS</Text> — seu copiloto oficial na jornada rumo à aprovação no <Text style={styles.boldText}>PAS da UnB</Text>. Mais do que um app, esta é uma nave feita pra te ajudar a estudar com leveza, foco e uma pitada de diversão interestelar 🚀.
+                                </Text>
+
+                                <Text style={styles.modalDescription}>
+                                    A missão começou no <Text style={styles.boldText}>CEM 03 de Taguatinga</Text>, por meio do <Text style={styles.boldText}>Projeto NAVE</Text> — uma iniciativa educacional que já impulsionou centenas de estudantes da rede pública rumo ao ensino superior. Agora, com o app, esse sonho ganha asas (ou melhor, propulsores).
+                                </Text>
+
+                                <Text style={styles.modalDescription}>
+                                    Aqui, você escolhe sua etapa (PAS 1, 2 ou 3), acessa os conteúdos obrigatórios e encara quizzes com explicações que realmente fazem sentido. Tudo com um design envolvente e ferramentas que tornam o estudo mais prático e eficiente.
+                                </Text>
+
+                                <Text style={styles.modalDescription}>
+                                    <Text style={styles.boldText}>Precisa de internet?</Text> Só pra baixar e atualizar! Depois, o <Text style={styles.boldText}>NAVE PAS</Text> funciona 100% offline. Pode revisar no ônibus, na escola ou até no planeta mais distante — e assim que o Wi-Fi voltar, tudo se sincroniza automaticamente 🛰️.
+                                </Text>
+
+                                <Text style={styles.modalDescription}>
+                                    <Text style={styles.boldText}>O que você encontra a bordo:</Text>
+                                </Text>
+
+                                <Text style={styles.modalListItem}>• Quizzes com correção imediata e explicações diretas ao ponto</Text>
+                                <Text style={styles.modalListItem}>• Estudo offline com atualizações automáticas ao reconectar</Text>
+                                <Text style={styles.modalListItem}>• Acompanhamento de progresso com estatísticas, streaks e pontuação</Text>
+                                <Text style={styles.modalListItem}>• Timer por pergunta, modo simulado e configurações personalizadas</Text>
+                                <Text style={styles.modalListItem}>• Dicas sobre as obras exigidas e macetes que realmente funcionam</Text>
+
+                                <Text style={[styles.modalDescription, styles.lastSection]}>
+                                    <Text style={styles.boldText}>Créditos de bordo:</Text> esta nave jamais teria decolado sem a visão da professora <Text style={styles.boldText}>Regina Cotrim</Text>, idealizadora do <Text style={styles.boldText}>Projeto NAVE</Text>. Sua paixão pela educação pública acendeu o motor que hoje leva tantos estudantes a novos horizontes. Nossa gratidão também vai para todos os professores, alunos e colaboradores do <Text style={styles.boldText}>CEM 03 de Taguatinga</Text> — vocês são o combustível dessa missão 🚀✨
+                                </Text>
+
                                 <Text style={styles.modalText}>
                                     <Text style={styles.boldText}>Versão:</Text> {appVersion}
                                 </Text>
-                                <Text style={styles.modalText}>
+
+                                <Text style={[styles.modalText, styles.lastSection]}>
                                     <Text style={styles.boldText}>Contato:</Text> madebycotrim@gmail.com
-                                </Text>
-                                <Text style={styles.modalDescription}>
-                                    O <Text style={styles.boldText}>NAVE PAS</Text> é o seu copiloto na missão de passar no <Text style={styles.boldText}>PAS da UnB</Text>. Criado pelo Projeto NAVE, o app foi feito especialmente pra quem quer estudar de um jeito mais leve, prático e fora de órbita 🚀.
-                                </Text>
-                                <Text style={styles.modalDescription}>
-                                    Aqui, estudar não é tédio: é jornada espacial. Você escolhe sua etapa (PAS 1, 2 ou 3), mergulha nos conteúdos obrigatórios e encara quizzes que testam seu conhecimento de um jeito rápido e direto.
-                                </Text>
-                                <Text style={styles.modalDescription}>
-                                    E o melhor: o app funciona mesmo sem internet. Isso mesmo! Pode estudar no busão, no intervalo da aula ou até na beira da galáxia — quando voltar pro Wi-Fi, tudo se atualiza sozinho 🛰️.
-                                </Text>
-                                <Text style={styles.modalDescription}>
-                                    <Text style={styles.boldText}>O que te espera a bordo:</Text>
-                                </Text>
-                                <Text style={styles.modalListItem}>• Quizzes que dão feedback na hora e explicações que realmente ajudam</Text>
-                                <Text style={styles.modalListItem}>• Estudo offline com atualização automática quando tiver conexão</Text>
-                                <Text style={styles.modalListItem}>• Estatísticas, streaks e pontuação pra acompanhar seu progresso</Text>
-                                <Text style={styles.modalListItem}>• Timer por pergunta, modo simulado e outras configs maneiras</Text>
-                                <Text style={styles.modalListItem}>• Dicas sobre as obras obrigatórias e macetes pra mandar bem</Text>
-                                <Text style={[styles.modalDescription, styles.lastSection]}>
-                                    A nave tá sempre recebendo upgrades! Vem aí: temas personalizados, rankings, novas missões e muito mais. Curtiu? Então embarca nessa e bora decolar rumo à UnB 🚀✨
                                 </Text>
                             </TouchableOpacity>
                         </ScrollView>
@@ -126,10 +137,10 @@ const styles = StyleSheet.create({
         width: '100%', // Garante que o conteúdo dentro do ScrollView ocupe toda a largura
     },
     modalText: {
-        fontSize: 15,
+        fontSize: 14,
         color: '#5a6b8c',
-        marginBottom: 8,
-        lineHeight: 22,
+
+        lineHeight: 20,
     },
     boldText: {
         fontWeight: '600',

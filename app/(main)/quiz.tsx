@@ -1,21 +1,21 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProgressBar } from 'react-native-paper';
+import Svg, { Rect } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 
-// Componentes auxiliares
 import AnswerCard from '../../components/quiz/AnswerCard';
 import OptionsContainer from '../../components/quiz/OptionsContainer';
 import QuestionCard from '../../components/quiz/QuestionCard';
 import QuestionCountModal from '../../components/quiz/QuestionCountModal';
 import ResultScreen from '../../components/quiz/ResultScreen';
 import StreakMessage from '../../components/quiz/StreakMessage';
-import QuizTimer from '../../components/quiz/QuizTimer';
+import AdvancedTimer from '../../components/quiz/AdvancedTimer';
 
 import { getQuestionsByPas } from '../../database/db';
 
+// Tipagem explícita
 interface Question {
   id: number;
   pas: string;
@@ -26,15 +26,51 @@ interface Question {
   explanation?: string;
 }
 
-// Função para embaralhar array
-export const shuffleArray = (array: any[]) => {
+// Componente de Progresso Personalizado usando react-native-svg
+interface CustomProgressBarProps {
+  progress: number; // Valor entre 0 e 1
+  style?: object;
+  color?: string;
+}
+
+const CustomProgressBar: React.FC<CustomProgressBarProps> = ({ progress, style, color = "#1f53bd" }) => {
+  const height = 8; // Altura da barra de progresso (conforme estilo original)
+
+  return (
+    <View style={[styles.progressBarContainer, style]}>
+      <Svg width="100%" height={height}>
+        <Rect
+          x="0"
+          y="0"
+          width="100%"
+          height={height}
+          fill="#e0e0e0" // Cor de fundo da barra
+          rx="4" // Bordas arredondadas
+          ry="4"
+        />
+        <Rect
+          x="0"
+          y="0"
+          width={`${progress * 100}%`}
+          height={height}
+          fill={color} // Cor do progresso
+          rx="4"
+          ry="4"
+        />
+      </Svg>
+    </View>
+  );
+};
+
+// Função utilitária para embaralhar array
+function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
-};
+}
 
 // Constantes de armazenamento
 const STORAGE_TOTAL_QUESTIONS_KEY = 'totalQuestionsAnswered';
@@ -56,8 +92,8 @@ export default function Quiz() {
   // Configurações do quiz
   const [quizTimerEnabled, setQuizTimerEnabled] = useState<boolean>(false);
   const [quizTimerValue, setQuizTimerValue] = useState<number>(DEFAULT_QUESTION_TIME);
-  const [showExplanations, setShowExplanations] = useState<boolean>(true);
-  const [showCorrectOnError, setShowCorrectOnError] = useState<boolean>(true);
+  const [showExplanations, setShowExplanations] = useState<boolean>(false);
+  const [showCorrectOnError, setShowCorrectOnError] = useState<boolean>(false);
   const [simulatedMode, setSimulatedMode] = useState<boolean>(false);
   const [simulatedTotalTimePerQuestion, setSimulatedTotalTimePerQuestion] = useState<number>(60);
   const [totalSimulatedTime, setTotalSimulatedTime] = useState<number>(0);
@@ -85,9 +121,21 @@ export default function Quiz() {
   const [timeLeft, setTimeLeft] = useState<number>(DEFAULT_QUESTION_TIME);
   const [isQuizActive, setIsQuizActive] = useState<boolean>(true);
   const [isAlertActive, setIsAlertActive] = useState<boolean>(false);
+  const [timerKey, setTimerKey] = useState<number>(0); // Chave para forçar reinício do timer por pergunta
+  // Estados para rastrear pontuação por tipo de questão (para modo simulado)
+  const [trueFalseCorrect, setTrueFalseCorrect] = useState<number>(0);
+  const [trueFalseIncorrect, setTrueFalseIncorrect] = useState<number>(0);
+  const [trueFalseBlank, setTrueFalseBlank] = useState<number>(0);
+  const [multipleChoiceCorrect, setMultipleChoiceCorrect] = useState<number>(0);
+  const [multipleChoiceIncorrect, setMultipleChoiceIncorrect] = useState<number>(0);
+  const [multipleChoiceBlank, setMultipleChoiceBlank] = useState<number>(0);
+
+  // Ref para evitar updates em componentes desmontados
+  const isMounted = useRef(true);
 
   // Carregar configurações do quiz
   useEffect(() => {
+    isMounted.current = true;
     const loadSettings = async () => {
       try {
         const settings = await AsyncStorage.multiGet([
@@ -101,21 +149,26 @@ export default function Quiz() {
         const [
           timerEnabled, timerValue, explanations, correctOnError, simulated, simulatedTimePerQuestion
         ] = settings.map(setting => setting[1]);
+        if (!isMounted.current) return;
         setQuizTimerEnabled(timerEnabled === 'true');
         setQuizTimerValue(timerValue ? parseInt(timerValue, 10) : DEFAULT_QUESTION_TIME);
-        setShowExplanations(explanations !== 'false');
-        setShowCorrectOnError(correctOnError !== 'false');
+        setShowExplanations(explanations === 'true');
+        setShowCorrectOnError(correctOnError === 'true');
         setSimulatedMode(simulated === 'true');
         setSimulatedTotalTimePerQuestion(simulatedTimePerQuestion ? parseInt(simulatedTimePerQuestion, 10) : 60);
       } catch (error) {
-        console.error('Erro ao carregar configurações:', error);
+        if (isMounted.current) {
+          console.error('Erro ao carregar configurações:', error);
+        }
       }
     };
     loadSettings();
+    return () => { isMounted.current = false; };
   }, [configUpdateTrigger]);
 
   // Carregar perguntas
   useEffect(() => {
+    isMounted.current = true;
     const loadQuestions = async () => {
       try {
         const questions = (await getQuestionsByPas(pasName)) as Question[];
@@ -124,17 +177,22 @@ export default function Quiz() {
           options: q.options && typeof q.options === 'string' ? JSON.parse(q.options) : q.options,
         }));
         const shuffledQuestions = shuffleArray(parsedQuestions);
-        setQuizQuestions(shuffledQuestions);
-        setAvailableQuestions(shuffledQuestions);
-        setTotalQuestions(shuffledQuestions.length);
+        if (isMounted.current) {
+          setQuizQuestions(shuffledQuestions);
+          setAvailableQuestions(shuffledQuestions);
+          setTotalQuestions(shuffledQuestions.length);
+        }
       } catch (error) {
-        console.error('Erro ao carregar perguntas:', error);
-        Alert.alert('Erro', 'Não foi possível carregar as perguntas. Tente novamente.', [
-          { text: 'OK', onPress: () => router.push('/(main)/home') }
-        ]);
+        if (isMounted.current) {
+          console.error('Erro ao carregar perguntas:', error);
+          Alert.alert('Erro', 'Não foi possível carregar as perguntas. Tente novamente.', [
+            { text: 'OK', onPress: () => router.push('/(main)/home') }
+          ]);
+        }
       }
     };
     loadQuestions();
+    return () => { isMounted.current = false; };
   }, [pasName, router]);
 
   // Atualizar streak máximo
@@ -153,47 +211,50 @@ export default function Quiz() {
     }
   }, [simulatedMode, selectedQuestionCount, simulatedTotalTimePerQuestion]);
 
-  // Adicionar listener para o botão de voltar do Android apenas quando a tela de quiz estiver em foco
+  // Listener para o botão de voltar do Android
   useFocusEffect(
     useCallback(() => {
       const handleBackPress = () => {
         if (quizFinished || showQuestionModal) {
-          // Se o quiz já terminou ou o modal de seleção de perguntas está aberto, permite voltar normalmente
-          setIsQuizActive(false); // Pausa o timer ao abandonar
+          setIsQuizActive(false);
           router.push('/(main)/home');
           return true;
         }
-        // Exibe um alerta de confirmação antes de abandonar o quiz
         Alert.alert(
           'Alerta de Abandono',
           'Tem certeza que deseja abandonar a missão? Seu progresso neste quiz será perdido no espaço.',
           [
-            { text: 'Retornar', onPress: () => { }, style: 'cancel' },
-            { text: 'Abandonar', onPress: () => {
-              setIsQuizActive(false); // Pausa o timer ao abandonar
-              router.push('/(main)/home');
-            } }
+            { text: 'Retornar', style: 'cancel' },
+            {
+              text: 'Abandonar', onPress: () => {
+                setIsQuizActive(false);
+                router.push('/(main)/home');
+              }
+            }
           ],
           { cancelable: false }
         );
-        return true; // Indica que o evento foi tratado
+        return true;
       };
-
       const subscription = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
       return () => {
-        subscription.remove(); // Remove o listener quando a tela perde foco
-        // Não definir setIsQuizActive(false) aqui para evitar pausar o timer ao perder foco temporariamente
+        subscription.remove();
       };
     }, [quizFinished, showQuestionModal, router])
   );
 
-  // Função para forçar atualização das configurações
-  const updateConfigs = () => {
+  // Função wrapper para onSelectCount (corrige tipagem)
+  const handleSelectCount = useCallback((count: number) => {
+    setSelectedQuestionCount(count);
+  }, []);
+
+  // Forçar atualização das configurações
+  const updateConfigs = useCallback(() => {
     setConfigUpdateTrigger(prev => prev + 1);
-  };
+  }, [configUpdateTrigger]);
 
   // Atualizar estatísticas do quiz apenas ao finalizar
-  const updateQuizStatsOnFinish = async () => {
+  const updateQuizStatsOnFinish = useCallback(async () => {
     try {
       const [currentTotal, currentCorrect] = await Promise.all([
         AsyncStorage.getItem(STORAGE_TOTAL_QUESTIONS_KEY),
@@ -206,63 +267,15 @@ export default function Quiz() {
         AsyncStorage.setItem(STORAGE_CORRECT_ANSWERS_KEY, newCorrect.toString())
       ]);
     } catch (error) {
-      console.error('Erro ao atualizar estatísticas:', error);
-      Alert.alert('Erro', 'Falha ao salvar estatísticas. Tente novamente.');
-    }
-  };
-
-  // Lidar com tempo esgotado, verificando se o quiz ainda está ativo
-  const handleTimeUp = () => {
-    if (!isQuizActive) {
-      console.log("Tempo esgotado, mas quiz já abandonado. Ignorando alerta.");
-      return; // Não exibe alerta se o quiz não estiver ativo
-    }
-    if (simulatedMode) {
-      setQuizFinished(true);
-      updateQuizStatsOnFinish(); // Atualiza estatísticas ao finalizar por tempo esgotado
-      setIsAlertActive(true); // Marca que um alerta está ativo
-      Alert.alert('Tempo esgotado!', 'O tempo total do quiz no Modo Simulado acabou.', [
-        { text: 'OK', onPress: () => setIsAlertActive(false) } // Libera o estado ao fechar o alerta
-      ]);
-    } else if (currentQuestion && !showAnswerCard && !isAlertActive) {
-      setIsAlertActive(true); // Marca que um alerta está ativo
-      Alert.alert('Tempo esgotado!', 'Você não respondeu a tempo. Esta pergunta será ignorada.', [
-        {
-          text: 'OK',
-          onPress: () => {
-            setIsAlertActive(false); // Libera o estado ao fechar o alerta
-            if (!quizFinished) {
-              setShowAnswerCard(false);
-              selectNextQuestion(); // Avança para a próxima pergunta apenas após fechar o alerta
-            }
-          }
-        }
-      ]);
-    }
-  };
-
-  // Iniciar quiz com número selecionado de perguntas
-  const startQuizWithSelectedQuestions = () => {
-    if (selectedQuestionCount && selectedQuestionCount > 0) {
-      const limitedQuestions = quizQuestions.slice(0, selectedQuestionCount);
-      setAvailableQuestions(limitedQuestions);
-      setTotalQuestions(limitedQuestions.length);
-      if (limitedQuestions.length > 0) {
-        setCurrentQuestion(limitedQuestions[0]);
-        setTimeLeft(simulatedMode ? selectedQuestionCount * simulatedTotalTimePerQuestion : quizTimerValue);
-      } else {
-        Alert.alert('Erro', 'Nenhuma pergunta disponível.');
-        setQuizFinished(true);
+      if (isMounted.current) {
+        console.error('Erro ao atualizar estatísticas:', error);
+        Alert.alert('Erro', 'Falha ao salvar estatísticas. Tente novamente.');
       }
-      setShowQuestionModal(false); // Ensure modal is closed
-      console.log('Starting quiz with', limitedQuestions.length, 'questions, simulatedMode:', simulatedMode);
-    } else {
-      Alert.alert('Erro', 'Selecione um número válido de perguntas.');
     }
-  };
+  }, [sessionTotalAnswered, sessionScore]);
 
   // Selecionar próxima pergunta
-  const selectNextQuestion = () => {
+  const selectNextQuestion = useCallback(() => {
     updateConfigs();
     if (availableQuestions.length <= 1) {
       setQuizFinished(true);
@@ -289,26 +302,94 @@ export default function Quiz() {
     setShowAnswerCard(false);
     setIsCorrect(null);
     if (!simulatedMode) {
-      setTimeLeft(quizTimerValue);
-    } else {
-      // No modo simulado, o tempo restante é mantido como o tempo global
-      // Mas garantimos que não seja menor que 0
-      setTimeLeft(prev => (prev < 0 ? 0 : prev));
+      setTimeLeft(quizTimerValue); // Reinicia o tempo para cada pergunta no modo não simulado
+      setTimerKey(prev => prev + 1); // Força reinício do timer por pergunta
     }
-  };
+  }, [availableQuestions, currentQuestion, simulatedMode, quizTimerValue, updateConfigs, updateQuizStatsOnFinish, timerKey]);
+
+  // Lidar com tempo esgotado
+  const handleTimeUp = useCallback(async () => {
+    if (!isQuizActive) return;
+    if (simulatedMode) {
+      setQuizFinished(true);
+      updateQuizStatsOnFinish();
+      setIsAlertActive(true);
+      Alert.alert('Tempo esgotado!', 'O tempo total do quiz no Modo Simulado acabou.', [
+        { text: 'OK', onPress: () => setIsAlertActive(false) }
+      ]);
+    } else if (currentQuestion && !showAnswerCard && !isAlertActive) {
+      setIsAlertActive(true);
+      Alert.alert('Tempo esgotado!', 'Você não respondeu a tempo. Esta pergunta será ignorada.', [
+        {
+          text: 'OK',
+          onPress: () => {
+            setIsAlertActive(false);
+            if (!quizFinished) {
+              setShowAnswerCard(false);
+              selectNextQuestion();
+            }
+          }
+        }
+      ]);
+    }
+  }, [isQuizActive, simulatedMode, currentQuestion, showAnswerCard, isAlertActive, quizFinished, selectNextQuestion, updateQuizStatsOnFinish, totalSimulatedTime]);
+
+  // Iniciar quiz com número selecionado de perguntas
+  const startQuizWithSelectedQuestions = useCallback(() => {
+    setShowQuestionModal(false);
+    if (selectedQuestionCount && selectedQuestionCount > 0) {
+      const limitedQuestions = quizQuestions.slice(0, selectedQuestionCount);
+      setAvailableQuestions(limitedQuestions);
+      setTotalQuestions(limitedQuestions.length);
+      if (limitedQuestions.length > 0) {
+        setCurrentQuestion(limitedQuestions[0]);
+        setTimeLeft(simulatedMode ? selectedQuestionCount * simulatedTotalTimePerQuestion : quizTimerValue);
+      } else {
+        Alert.alert('Erro', 'Nenhuma pergunta disponível.');
+        setQuizFinished(true);
+      }
+    } else {
+      Alert.alert('Erro', 'Selecione um número válido de perguntas.');
+    }
+  }, [selectedQuestionCount, quizQuestions, simulatedMode, simulatedTotalTimePerQuestion, quizTimerValue]);
 
   // Selecionar opção de resposta
-  const handleSelectOption = (answer: string | boolean) => {
+  const handleSelectOption = useCallback((answer: string | boolean) => {
     setTempSelectedAnswer(answer);
-  };
+  }, []);
 
   // Enviar resposta
-  const handleSubmitAnswer = async () => {
+  const handleSubmitAnswer = useCallback(() => {
     updateConfigs();
     if (tempSelectedAnswer === null || !currentQuestion) return;
+    // Verifica se a resposta é "Em Branco"
+    if (tempSelectedAnswer === 'em_branco' || tempSelectedAnswer === 'Em Branco') {
+      setSelectedAnswer(tempSelectedAnswer);
+      setIsCorrect(null); // Nem correto nem incorreto
+      // Não incrementa sessionTotalAnswered para "Em Branco" no modo simulado
+      if (!simulatedMode) {
+        setSessionTotalAnswered(prev => prev + 1);
+      } else {
+        // Incrementa a contagem de "Em Branco" no modo simulado
+        if (currentQuestion.type === 'truefalse') {
+          setTrueFalseBlank(prev => prev + 1);
+        } else {
+          setMultipleChoiceBlank(prev => prev + 1);
+        }
+      }
+      setShowAnswerCard(true);
+      if (simulatedMode) {
+        setTimeout(() => {
+          if (!quizFinished) {
+            setShowAnswerCard(false);
+            selectNextQuestion();
+          }
+        }, 1000);
+      }
+      return;
+    }
     setSelectedAnswer(tempSelectedAnswer);
     let isAnswerCorrect = false;
-
     if (currentQuestion.type === 'multiple') {
       if (!currentQuestion.options || !currentQuestion.correctAnswer) {
         selectNextQuestion();
@@ -336,6 +417,11 @@ export default function Quiz() {
     if (isAnswerCorrect) {
       setScore(prev => prev + 1);
       setSessionScore(prev => prev + 1);
+      if (currentQuestion.type === 'truefalse') {
+        setTrueFalseCorrect(prev => prev + 1);
+      } else {
+        setMultipleChoiceCorrect(prev => prev + 1);
+      }
       setSessionStreak(prev => {
         const newStreak = prev + 1;
         if (!simulatedMode) {
@@ -352,6 +438,11 @@ export default function Quiz() {
         return newStreak;
       });
     } else {
+      if (currentQuestion.type === 'truefalse') {
+        setTrueFalseIncorrect(prev => prev + 1);
+      } else {
+        setMultipleChoiceIncorrect(prev => prev + 1);
+      }
       setSessionStreak(0);
     }
     setShowAnswerCard(true);
@@ -361,24 +452,27 @@ export default function Quiz() {
           setShowAnswerCard(false);
           selectNextQuestion();
         }
-      }, 1000); // Aumentado para 1000ms para evitar conflitos
+      }, 1000);
     }
-  };
+  }, [tempSelectedAnswer, currentQuestion, selectNextQuestion, simulatedMode, quizFinished, updateConfigs, sessionStreak]);
 
   // Sair do quiz sem salvar estatísticas
-  const handleExit = () => {
-    setIsQuizActive(false); // Pausa o timer ao abandonar o quiz
+  const handleExit = useCallback(() => {
+    setIsQuizActive(false);
     router.push('/(main)/home');
-  };
+  }, [router]);
 
   // Normalizar resposta correta
-  const normalizeCorrectAnswer = (answer: string | null, type: 'multiple' | 'truefalse') => {
-    if (type === 'truefalse' && answer) {
-      const lowerAnswer = answer.toLowerCase();
-      return lowerAnswer === 'certo' || lowerAnswer === 'verdadeiro' || lowerAnswer === 'true';
-    }
-    return answer;
-  };
+  const normalizeCorrectAnswer = useCallback(
+    (answer: string | null, type: 'multiple' | 'truefalse') => {
+      if (type === 'truefalse' && answer) {
+        const lowerAnswer = answer.toLowerCase();
+        return lowerAnswer === 'certo' || lowerAnswer === 'verdadeiro' || lowerAnswer === 'true';
+      }
+      return answer;
+    },
+    []
+  );
 
   if (quizFinished) {
     return (
@@ -388,6 +482,13 @@ export default function Quiz() {
           sessionTotalAnswered={sessionTotalAnswered}
           sessionStreak={maxSessionStreak}
           onRestart={handleExit}
+          simulatedMode={simulatedMode}
+          trueFalseCorrect={trueFalseCorrect}
+          trueFalseIncorrect={trueFalseIncorrect}
+          trueFalseBlank={trueFalseBlank}
+          multipleChoiceCorrect={multipleChoiceCorrect}
+          multipleChoiceIncorrect={multipleChoiceIncorrect}
+          multipleChoiceBlank={multipleChoiceBlank}
         />
       </SafeAreaView>
     );
@@ -396,19 +497,20 @@ export default function Quiz() {
   if (!quizQuestions.length || showQuestionModal) {
     return (
       <SafeAreaView style={styles.container}>
-        <ProgressBar progress={0} style={styles.progressBar} color="#1f53bd" />
+        <CustomProgressBar progress={0} style={styles.progressBar} />
         <Text style={styles.progressText}>0/{quizQuestions.length}</Text>
         <QuestionCountModal
           visible={showQuestionModal}
           totalQuestions={quizQuestions.length}
-          onSelectCount={setSelectedQuestionCount}
+          onSelectCount={handleSelectCount}
           selectedCount={selectedQuestionCount}
           onStart={startQuizWithSelectedQuestions}
           onClose={() => {
             setShowQuestionModal(false);
-            setIsQuizActive(false); // Pausa o timer ao fechar o modal e voltar para home
+            setIsQuizActive(false);
             router.push('/(main)/home');
           }}
+          simulatedMode={simulatedMode}
         />
       </SafeAreaView>
     );
@@ -417,7 +519,7 @@ export default function Quiz() {
   if (!currentQuestion) {
     return (
       <SafeAreaView style={styles.container}>
-        <ProgressBar progress={0} style={styles.progressBar} color="#1f53bd" />
+        <CustomProgressBar progress={0} style={styles.progressBar} />
         <Text style={styles.progressText}>0/{totalQuestions}</Text>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#2563eb" />
@@ -430,25 +532,24 @@ export default function Quiz() {
   const currentQuestionIndex = totalQuestions - availableQuestions.length;
   const progress = totalQuestions > 0 ? (currentQuestionIndex + (showAnswerCard ? 1 : 0)) / totalQuestions : 0;
 
-  // Lógica de feedback ajustada
   const showFeedback = !simulatedMode && showCorrectOnError;
   const showOnlyCorrect = showFeedback && !showExplanations;
   const showVisualFeedback = !simulatedMode && showCorrectOnError;
   const showSelectedHighlight = !simulatedMode && !showCorrectOnError;
-  
+
   return (
     <SafeAreaView style={styles.container}>
-      <ProgressBar progress={progress} style={styles.progressBar} color="#1f53bd" />
+      <CustomProgressBar progress={progress} style={styles.progressBar} />
       <Text style={styles.progressText}>{currentQuestionIndex + 1}/{totalQuestions}</Text>
-      <QuizTimer
-        enabled={simulatedMode || quizTimerEnabled}
-        running={isQuizActive && (simulatedMode ? !quizFinished && !showQuestionModal : !showAnswerCard)}
-        duration={simulatedMode ? totalSimulatedTime : quizTimerValue}
-        onTimeUp={handleTimeUp}
-        timeLeft={timeLeft}
-        setTimeLeft={setTimeLeft}
-        isGlobalTimer={simulatedMode}
-      />
+      {(simulatedMode || quizTimerEnabled) && (
+        <AdvancedTimer
+          key={simulatedMode ? 'simulated-timer' : `question-timer-${timerKey}`} // Chave única para reiniciar o timer por pergunta
+          duration={(simulatedMode ? totalSimulatedTime : quizTimerValue) * 1000} // Converta segundos para milissegundos
+          onComplete={handleTimeUp}
+          running={isQuizActive && (simulatedMode ? !quizFinished && !showQuestionModal : !showAnswerCard)}
+          isGlobalTimer={simulatedMode}
+        />
+      )}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -464,6 +565,7 @@ export default function Quiz() {
           correctAnswer={showVisualFeedback ? normalizeCorrectAnswer(currentQuestion.correctAnswer, currentQuestion.type) : null}
           showVisualFeedback={showVisualFeedback}
           showSelectedHighlight={showSelectedHighlight}
+          simulatedMode={simulatedMode} // Passa a propriedade para exibir a opção "Em Branco" no modo simulado
         />
         {tempSelectedAnswer !== null && !showAnswerCard && (
           <TouchableOpacity
@@ -521,9 +623,10 @@ export default function Quiz() {
   );
 }
 
+// Estilos
 const styles = StyleSheet.create({
-
   container: { flex: 1, backgroundColor: '#f9fafb' },
+  progressBarContainer: { height: 8, borderRadius: 4, marginTop: 16, width: '90%', alignSelf: 'center', overflow: 'hidden' },
   progressBar: { height: 8, borderRadius: 4, marginTop: 16, width: '90%', alignSelf: 'center' },
   progressText: { marginTop: 4, fontSize: 14, textAlign: 'center', color: '#555', fontWeight: '500', width: '90%', alignSelf: 'center' },
   scrollContent: { paddingVertical: 20, paddingHorizontal: 15, alignItems: 'center', width: '100%', maxWidth: 600, paddingBottom: 100, flexGrow: 1 },

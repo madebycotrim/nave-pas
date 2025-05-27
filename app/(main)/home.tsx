@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, BackHandler, Animated } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useLevelContext } from '@/utils/LevelContext';
 
 export default function Home() {
@@ -9,10 +10,6 @@ export default function Home() {
   const { points, level, levelDescription, levelIcon, categories, loading, error, refreshData } = useLevelContext();
   const [refreshing, setRefreshing] = useState(false);
   const [greeting, setGreeting] = useState('');
-  const [showAchievement, setShowAchievement] = useState(false);
-  const [achievementName, setAchievementName] = useState('');
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.5)).current;
   const [previousLevel, setPreviousLevel] = useState('Cadete');
 
   useFocusEffect(
@@ -28,44 +25,11 @@ export default function Home() {
 
   useFocusEffect(
     useCallback(() => {
-      if (level !== previousLevel && previousLevel !== 'Cadete') {
-        showAchievementPopup(level);
-      }
+      // Atualiza os dados toda vez que a tela ganha foco
+      refreshData();
       setPreviousLevel(level);
-    }, [level, previousLevel])
+    }, [level, refreshData])
   );
-
-  const showAchievementPopup = (newLevelName: string) => {
-    setAchievementName(newLevelName);
-    setShowAchievement(true);
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: true,
-      }),
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 4,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
-
-  const hideAchievementPopup = () => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 500,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 0.5,
-        duration: 500,
-        useNativeDriver: true,
-      }),
-    ]).start(() => setShowAchievement(false));
-  };
 
   useEffect(() => {
     const updateGreeting = () => {
@@ -109,15 +73,15 @@ export default function Home() {
             activeOpacity={0.7}
           >
             <View style={styles.profileIcon}>
-              <Text style={styles.profileText}>🧑‍🚀</Text>
+              <Ionicons name="cog" style={styles.profileText} />
             </View>
           </TouchableOpacity>
         </View>
-        {error && (
+        {error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
           </View>
-        )}
+        ) : null}
         <View style={styles.stats}>
           <View style={styles.statsRow}>
             <TouchableOpacity
@@ -171,18 +135,6 @@ export default function Home() {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      {showAchievement && (
-        <Animated.View style={[styles.popupContainer, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          <View style={styles.popup}>
-            <Text style={styles.popupTitle}>Conquista Desbloqueada!</Text>
-            <Text style={styles.popupIcon}>{levelIcon}</Text>
-            <Text style={styles.popupText}>{achievementName}</Text>
-            <TouchableOpacity onPress={hideAchievementPopup} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      )}
     </SafeAreaView>
   );
 }
@@ -191,20 +143,20 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f6fa', padding: 20 },
   errorContainer: { backgroundColor: '#fee2e2', padding: 10, borderRadius: 5, marginBottom: 15 },
   errorText: { color: '#dc2626', fontSize: 14, textAlign: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, maxWidth: '100%' },
   greeting: { fontSize: 24, fontWeight: 'bold', color: '#1a2d5a' },
   subGreeting: { fontSize: 16, color: '#5a6b8c' },
   profileIcon: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#e6e9f0', justifyContent: 'center', alignItems: 'center' },
-  profileText: { fontSize: 25, color: '#1a2d5a' },
-  stats: { flexDirection: 'column', alignItems: 'center', backgroundColor: '#fff', borderRadius: 10, padding: 15, marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 5, elevation: 4 },
+  profileText: { fontSize: 32, color: '#1a2d5a' },
+  stats: { flexDirection: 'column', alignItems: 'center', backgroundColor: '#fff', borderRadius: 10, padding: 10, marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 5, elevation: 4 },
   statsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', width: '100%', marginBottom: 10 },
   statItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1 },
-  statIcon: { fontSize: 24, color: '#3b82f6', marginRight: 10 },
+  statIcon: { fontSize: 24, color: '#3b82f6', marginRight: 15 },
   statTextContainer: { flexDirection: 'column', alignItems: 'center' },
   statLabel: { fontSize: 12, color: '#5a6b8c' },
-  statValue: { fontSize: 18, fontWeight: 'bold', color: '#1a2d5a' },
+  statValue: { fontSize: 18, fontWeight: 'bold', color: '#1a2d5a', textAlign: 'center' },
   divider: { width: 1, height: 50, backgroundColor: '#d1d5db', marginHorizontal: 20 },
-  levelDescription: { fontSize: 14, color: '#5a6b8c', textAlign: 'center', marginTop: 10, paddingHorizontal: 10, width: '100%' },
+  levelDescription: { fontSize: 14, color: '#5a6b8c', paddingHorizontal: 10, width: '100%' },
   sectionSubtitle: { fontSize: 18, fontWeight: 'bold', color: '#1a2d5a', marginBottom: 15 },
   list: { flexDirection: 'column' },
   card: { width: '100%', backgroundColor: '#fff', borderRadius: 10, padding: 15, marginBottom: 15, flexDirection: 'row', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 5, elevation: 4 },
@@ -216,52 +168,5 @@ const styles = StyleSheet.create({
   cardQuestions: { fontSize: 14, color: '#5a6b8c' },
   cardAction: { fontSize: 14, color: '#3b82f6', fontWeight: 'bold' },
   cardActionDisabled: { color: '#d1d5db' },
-  viewMore: { fontSize: 12, color: '#3b82f6', marginTop: 2 },
-  popupContainer: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    zIndex: 1000,
-  },
-  popup: {
-    width: '80%',
-    backgroundColor: '#fff',
-    borderRadius: 15,
-    padding: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 5,
-  },
-  popupTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1a2d5a',
-    marginBottom: 10,
-  },
-  popupIcon: {
-    fontSize: 50,
-    color: '#3b82f6',
-    marginBottom: 10,
-  },
-  popupText: {
-    fontSize: 18,
-    color: '#1a2d5a',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  closeButton: {
-    backgroundColor: '#2563eb',
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 5,
-  },
-  closeButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#fff',
-  },
+  viewMore: { fontSize: 12, color: '#3b82f6', marginTop: 2 }
 });

@@ -28,8 +28,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
     backgroundColor: '#eef',
     padding: 12,
-    alignSelf: 'flex-start',  
-    width: '100%',  
+    alignSelf: 'flex-start',
+    width: '100%',
   },
   correctAnswer: {
     color: '#1f53bd',

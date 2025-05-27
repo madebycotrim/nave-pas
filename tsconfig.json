@@ -4,18 +4,31 @@
     "strict": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["*"],
-      "@/database/*": ["database/*"],
-      "@/services/*": ["services/*"],
-      "@/components/*": ["components/*"],
-      "@/utils/*": ["utils/*"],
-      "@/assets/*": ["assets/*"]
+      "@/*": [
+        "./*"
+      ],
+      "@/database/*": [
+        "./database/*"
+      ],
+      "@/services/*": [
+        "./services/*"
+      ],
+      "@/components/*": [
+        "./components/*"
+      ],
+      "@/utils/*": [
+        "./utils/*"
+      ],
+      "@/assets/*": [
+        "./assets/*"
+      ]
     },
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "module": "esnext",
-    "target": "esnext"
+    "target": "esnext",
+    "resolveJsonModule": true
   },
   "include": [
     "app/**/*",
@@ -23,9 +36,11 @@
     "services/**/*",
     "components/**/*",
     "utils/**/*",
-    "assets/**/*",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
+    "assets/**/*"
   ],
-  "exclude": ["node_modules", "dist", "build"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build"
+  ]
 }
