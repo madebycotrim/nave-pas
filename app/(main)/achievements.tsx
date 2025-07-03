@@ -5,6 +5,20 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useLevelContext } from '@/utils/LevelContext';
 
+type Level = {
+  name: string;
+  points: number;
+  description: string;
+  icon: string;
+  color: string;
+};
+
+function shuffleWords(text: string): string {
+  const words = text.split(' ');
+  if (words.length < 2) return text;
+  return words.sort(() => Math.random() - 0.5).join(' ');
+}
+
 export default function Achievements() {
   const router = useRouter();
   const { points, levelThresholds, loading, error } = useLevelContext();
@@ -14,38 +28,92 @@ export default function Achievements() {
     ? levelThresholds.length
     : nextAchievementIndex + 1;
 
-  const renderAchievement = ({ item, index }: { item: any; index: number }) => {
+  const renderAchievement = ({ item, index }: { item: Level; index: number }) => {
     const isUnlocked = points >= item.points;
     const isNext = index === nextAchievementIndex;
     const isVisible = isUnlocked || isNext;
 
+    let cardOpacity = 0.3;
+    if (isUnlocked) cardOpacity = 1;
+    else if (isNext) cardOpacity = 0.7;
+
+    // Próximo troféu: tudo em cinza claro (#bbb)
+    const borderColor = isUnlocked ? item.color : isNext ? '#bbb' : undefined;
+    const iconColor = isUnlocked ? item.color : isNext ? '#bbb' : '#888';
+    const pointsColor = isUnlocked ? item.color : isNext ? '#bbb' : '#888';
+
+    const cardStyle = [
+      styles.achievementCard,
+      (isUnlocked || isNext) && {
+        borderLeftWidth: 4,
+        borderLeftColor: borderColor,
+      },
+      { opacity: cardOpacity },
+    ];
+
     return (
-      <View
-        style={[
-          styles.achievementCard,
-          isUnlocked && styles.unlocked,
-          !isVisible && styles.placeholder,
-        ]}
-      >
-        <Text style={styles.achievementIcon}>
-          {isVisible ? item.icon : '🔒'}
-        </Text>
-        <View style={styles.achievementTextContainer}>
-          {isVisible ? (
-            <>
-              <Text style={styles.achievementName}>{item.name}</Text>
-              <Text style={styles.achievementDesc}>{item.description}</Text>
-              <Text style={styles.achievementPoints}>
-                {item.points === 0 ? 'Início' : `${item.points} pontos`}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.placeholderText}>Conquista Bloqueada</Text>
-              <Text style={styles.placeholderHint}>Continue progredindo</Text>
-            </>
-          )}
+      <View style={{ position: 'relative' }}>
+        <View style={cardStyle}>
+          <Text style={[
+            styles.achievementIcon,
+            { color: iconColor }
+          ]}>
+            {item.icon}
+          </Text>
+          <View style={styles.achievementTextContainer}>
+            {isVisible ? (
+              <>
+                <Text style={[
+                  styles.achievementName,
+                  isNext && { color: '#bbb' }
+                ]}>
+                  {isUnlocked
+                    ? item.name
+                    : shuffleWords(item.name)}
+                </Text>
+                <Text style={[
+                  styles.achievementDesc,
+                  isNext && { color: '#bbb' }
+                ]}>
+                  {isUnlocked
+                    ? item.description
+                    : shuffleWords(item.description)}
+                </Text>
+                {isNext && (
+                  <Text style={styles.mysteryHint}>
+                    💡 Dica: descubra o significado das palavras embaralhadas!
+                  </Text>
+                )}
+                <Text style={[
+                  styles.achievementPoints,
+                  { color: pointsColor }
+                ]}>
+                  {item.points === 0 ? 'Início' : `${item.points} pontos`}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.placeholderText}>Troféu Secreto</Text>
+                <Text style={styles.placeholderHint}>Acumule mais pontos para desbloquear este troféu da missão</Text>
+              </>
+            )}
+          </View>
         </View>
+        {isUnlocked && (
+          <Ionicons
+            name="checkmark-circle"
+            size={22}
+            color={item.color}
+            style={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              backgroundColor: '#fff',
+              borderRadius: 11,
+              zIndex: 1,
+            }}
+          />
+        )}
       </View>
     );
   };
@@ -56,7 +124,7 @@ export default function Achievements() {
         <TouchableOpacity onPress={() => router.push('/home')} accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={24} color="#1a2d5a" />
         </TouchableOpacity>
-        <Text style={styles.title}>Suas Conquistas</Text>
+        <Text style={styles.title}>Troféus da Missão</Text>
       </View>
       {error && (
         <View style={styles.errorContainer}>
@@ -136,21 +204,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 5,
     elevation: 4,
-    opacity: 0.5,
-  },
-  unlocked: {
-    opacity: 1,
-    borderLeftWidth: 4,
-    borderLeftColor: '#3b82f6',
   },
   placeholder: {
-    opacity: 0.3,
     borderLeftWidth: 0,
   },
   achievementIcon: {
     fontSize: 40,
-    color: '#3b82f6',
     marginRight: 15,
+    color: '#888',
   },
   achievementTextContainer: {
     flex: 1,
@@ -170,7 +231,6 @@ const styles = StyleSheet.create({
   achievementPoints: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#3b82f6',
   },
   placeholderText: {
     fontSize: 16,
@@ -181,5 +241,12 @@ const styles = StyleSheet.create({
   placeholderHint: {
     fontSize: 12,
     color: '#aaa',
+  },
+  mysteryHint: {
+    fontSize: 12,
+    color: '#888',
+    fontStyle: 'italic',
+    marginTop: 2,
+    marginBottom: 2,
   },
 });

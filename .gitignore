@@ -37,3 +37,7 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# Android/iOS (caso use Prebuild/CNG)
+android/
+ios/

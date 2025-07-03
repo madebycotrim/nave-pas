@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Alert, TouchableOpacity, Text, StyleSheet, ScrollView, Dimensions, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import StatCard from '../../components/settings/StatsCard';
@@ -29,8 +29,8 @@ const STORAGE_KEYS = {
 const useSettings = () => {
   const [quizTimerEnabled, setQuizTimerEnabled] = useState(false);
   const [quizTimerValue, setQuizTimerValue] = useState(30);
-  const [showExplanations, setShowExplanations] = useState(false);
-  const [showCorrectOnError, setShowCorrectOnError] = useState(false);
+  const [showExplanations, setShowExplanations] = useState(true); // Ativo por padrão
+  const [showCorrectOnError, setShowCorrectOnError] = useState(true); // Ativo por padrão
   const [simulatedMode, setSimulatedMode] = useState(false);
   const [lastSyncDate, setLastSyncDate] = useState<string | null>(null);
   const [stats, setStats] = useState({
@@ -41,6 +41,7 @@ const useSettings = () => {
   });
   const [error, setError] = useState<string | null>(null);
   const [renderKey, setRenderKey] = useState(0);
+  const pathname = usePathname();
 
   useEffect(() => {
     const loadSettingsData = async () => {
@@ -71,8 +72,8 @@ const useSettings = () => {
         });
         setQuizTimerEnabled(timerEnabled === 'true');
         setQuizTimerValue(timerValue ? parseInt(timerValue, 10) : 30);
-        setShowExplanations(explanations === 'true');
-        setShowCorrectOnError(correctOnError === 'true');
+        setShowExplanations(explanations !== null ? explanations === 'true' : true);
+        setShowCorrectOnError(correctOnError !== null ? correctOnError === 'true' : true);
         setSimulatedMode(simulated === 'true');
         setLastSyncDate(syncTimestamp ? formatDate(syncTimestamp) : null);
       } catch (err) {
@@ -123,18 +124,17 @@ const useSettings = () => {
     quizTimerEnabled, setQuizTimerEnabled, quizTimerValue, setQuizTimerValue,
     showExplanations, setShowExplanations, showCorrectOnError, setShowCorrectOnError,
     simulatedMode, setSimulatedMode, lastSyncDate, setLastSyncDate,
-    stats, setStats, error, setError, formatDate, renderKey, setRenderKey
+    stats, setStats, error, setError, formatDate, renderKey, setRenderKey, pathname
   };
 };
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { width } = Dimensions.get('window');
   const {
     quizTimerEnabled, setQuizTimerEnabled, quizTimerValue, setQuizTimerValue,
     showExplanations, setShowExplanations, showCorrectOnError, setShowCorrectOnError,
     simulatedMode, setSimulatedMode, lastSyncDate, setLastSyncDate,
-    stats, setStats, error, setError, formatDate, renderKey, setRenderKey
+    stats, setStats, error, setError, formatDate, renderKey, setRenderKey, pathname
   } = useSettings();
 
   const [showAboutModal, setShowAboutModal] = useState(false);
@@ -213,9 +213,18 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/(main)/home')}>
-            <Ionicons name="arrow-back" size={24} color='#333' />
+          <TouchableOpacity
+            onPress={() => {
+              if (pathname && pathname.includes('quiz')) {
+                router.push('/(main)/home');
+              } else {
+                router.back();
+              }
+            }}
+          >
+            <Ionicons name="arrow-back" size={24} color="#333" />
           </TouchableOpacity>
+
           <Text style={styles.headerTitle}>Configurações</Text>
           <View style={{ width: 24 }} />
         </View>
@@ -247,8 +256,8 @@ export default function SettingsScreen() {
         )}
 
         <Text style={styles.sectionTitle}>Configurações do Quiz</Text>
-        <SettingsItem key={`timer-${renderKey}`} label="Timer por Pergunta"
-          description={`Limite de tempo por questão (${quizTimerValue}s).`}
+        <SettingsItem key={`timer-${renderKey}`} label="Tempo por Pergunta"
+          description={`Exiba um tempo customizado por pergunta, ajustável em segundos.`}
           value={quizTimerEnabled} onValueChange={setQuizTimerEnabled} disabled={simulatedMode}
           containerStyle={simulatedMode ? disabledBySimulatedStyle : {}} />
         {quizTimerEnabled && (
@@ -264,11 +273,11 @@ export default function SettingsScreen() {
           </View>
         )}
         <SettingsItem key={`feedback-${renderKey}`} label="Mostrar Feedback"
-          description="Revela a resposta certa e explicações após erro."
+          description="Exibe a resposta correta e uma explicação ao final de cada pergunta."
           value={showCorrectOnError} onValueChange={handleFeedbackChange} disabled={simulatedMode}
           containerStyle={simulatedMode ? disabledBySimulatedStyle : {}} />
         <SettingsItem key={`simulated-${renderKey}`} label="Modo Simulado"
-          description="Sem feedback imediato. Tempo de ~1 min por pergunta. Resumo de acertos e erros ao final."
+          description="Neste modo, não haverá feedback imediato durante a prova. Você terá cerca de 1 minuto por pergunta. Ao final, será exibido um resumo com a quantidade total de acertos e erros."
           value={simulatedMode} onValueChange={setSimulatedMode} />
         {simulatedMode && (
           <View style={[{ marginTop: 0, marginBottom: 6 }, simulatedInfoStyle]}>

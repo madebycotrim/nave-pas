@@ -4,24 +4,7 @@
     "strict": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "@/database/*": [
-        "./database/*"
-      ],
-      "@/services/*": [
-        "./services/*"
-      ],
-      "@/components/*": [
-        "./components/*"
-      ],
-      "@/utils/*": [
-        "./utils/*"
-      ],
-      "@/assets/*": [
-        "./assets/*"
-      ]
+      "@/*": [ "./*" ]
     },
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -31,12 +14,8 @@
     "resolveJsonModule": true
   },
   "include": [
-    "app/**/*",
-    "database/**/*",
-    "services/**/*",
-    "components/**/*",
-    "utils/**/*",
-    "assets/**/*"
+    "**/*.ts",
+    "**/*.tsx"
   ],
   "exclude": [
     "node_modules",

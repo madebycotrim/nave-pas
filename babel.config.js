@@ -3,7 +3,7 @@ module.exports = function (api) {
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-      //'transform-remove-console',
+      'transform-remove-console',
       [
         'module-resolver',
         {
@@ -22,8 +22,7 @@ module.exports = function (api) {
     ],
     env: {
       production: {
-        // Comentado temporariamente para manter logs no build de produção
-        // plugins: ['transform-remove-console'],
+        plugins: ['transform-remove-console'],
       },
     },
   };

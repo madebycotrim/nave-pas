@@ -5,15 +5,15 @@ import { useState } from 'react';
 interface ResultScreenProps {
   sessionScore: number;
   sessionTotalAnswered: number;
-  sessionStreak: number; // Agora representa a maior sequência
+  sessionStreak: number;
   onRestart: () => void;
-  simulatedMode?: boolean; // Adicionado para ativar a lógica de pontuação do PAS
-  trueFalseCorrect?: number; // Número de acertos em questões de Certo ou Errado (Tipo A)
-  trueFalseIncorrect?: number; // Número de erros em questões de Certo ou Errado (Tipo A)
-  trueFalseBlank?: number; // Número de respostas "Em Branco" em questões de Certo ou Errado (Tipo A)
-  multipleChoiceCorrect?: number; // Número de acertos em questões de Múltipla Escolha (Tipo C)
-  multipleChoiceIncorrect?: number; // Número de erros em questões de Múltipla Escolha (Tipo C)
-  multipleChoiceBlank?: number; // Número de respostas "Em Branco" em questões de Múltipla Escolha (Tipo C)
+  simulatedMode?: boolean;
+  trueFalseCorrect?: number;
+  trueFalseIncorrect?: number;
+  trueFalseBlank?: number;
+  multipleChoiceCorrect?: number;
+  multipleChoiceIncorrect?: number;
+  multipleChoiceBlank?: number;
 }
 
 export default function ResultScreen({
@@ -30,74 +30,58 @@ export default function ResultScreen({
   multipleChoiceBlank = 0,
 }: ResultScreenProps) {
   const errors = Math.max(0, sessionTotalAnswered - sessionScore);
-  // Inicializa a precisão com base no modo normal
   const accuracy = sessionTotalAnswered > 0 ? Number(((sessionScore / sessionTotalAnswered) * 100).toFixed(1)) : 0;
 
-  // Estado para controlar o accordion
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
 
-  // Ajuste da pontuação para o modo simulado com as regras específicas para Tipo A e Tipo C
   let adjustedScore = sessionScore;
   let adjustedCorrect = sessionScore;
   let adjustedErrors = errors;
   let adjustedAccuracy = accuracy;
   if (simulatedMode) {
-    // Regra para Tipo A (Certo ou Errado): +1 por acerto, -1 por erro
     const trueFalseScore = trueFalseCorrect * 1 + trueFalseIncorrect * -1;
-    // Regra para Tipo C (Múltipla Escolha): +2 por acerto, -0.667 por erro
     const multipleChoiceScore = multipleChoiceCorrect * 2 + multipleChoiceIncorrect * -0.667;
-    // Ajusta a pontuação total combinando os scores de ambos os tipos
     adjustedScore = Math.round(trueFalseScore + multipleChoiceScore);
-    // Ajusta os valores de acertos e erros para exibição no stats
-    // Para Tipo A, 1 erro anula 1 acerto
     const netTrueFalseCorrect = Math.max(0, trueFalseCorrect - trueFalseIncorrect);
     const netTrueFalseIncorrect = Math.max(0, trueFalseIncorrect - trueFalseCorrect);
-    // Para Tipo C, os acertos e erros são mantidos como estão, já que a pontuação ajustada é exibida separadamente
     adjustedCorrect = netTrueFalseCorrect + multipleChoiceCorrect;
     adjustedErrors = netTrueFalseIncorrect + multipleChoiceIncorrect;
-    // Recalcula a precisão com os valores ajustados no modo simulado
     adjustedAccuracy = sessionTotalAnswered > 0 ? Number(((adjustedCorrect / sessionTotalAnswered) * 100).toFixed(1)) : 0;
   }
 
-  // Usa a precisão ajustada no modo simulado
   const finalAccuracy = simulatedMode ? adjustedAccuracy : accuracy;
 
-  // Ajuste das mensagens de feedback com base no modo simulado
   let message = '';
   let subMessage = '';
   if (simulatedMode) {
-    // No modo simulado, usamos a pontuação ajustada para determinar as mensagens
-    // Consideramos um valor máximo possível para calcular a performance (assumindo +2 por questão)
     const maxPossibleScore = sessionTotalAnswered * 2;
     const simulatedPerformance = maxPossibleScore > 0 ? (adjustedScore / maxPossibleScore) * 100 : 0;
+
     if (simulatedPerformance >= 80) {
-      message = 'Excelente! Você arrasou!';
-      subMessage = 'Seu desempenho foi incrível, continue assim!';
+      message = 'Você mandou muito bem!';
+      subMessage = 'Desempenho excelente! Continue se superando a cada desafio.';
     } else if (simulatedPerformance >= 50) {
-      message = 'Muito bom! Continue assim!';
-      subMessage = 'Você está no caminho certo, melhore ainda mais!';
+      message = 'Bom trabalho!';
+      subMessage = 'Você está evoluindo. Continue praticando e vá ainda mais longe!';
     } else {
-      message = 'Não desista! Tente novamente!';
-      subMessage = 'Cada tentativa é um passo para o sucesso!';
+      message = 'Não desanime!';
+      subMessage = 'Errar faz parte do aprendizado. Tente de novo e continue firme!';
     }
   } else {
-    // No modo normal, usamos a precisão (accuracy)
     if (accuracy >= 80) {
-      message = 'Excelente! Você arrasou!';
-      subMessage = 'Seu desempenho foi incrível, continue assim!';
+      message = 'Você brilhou!';
+      subMessage = 'Acertos incríveis! Siga firme nessa jornada de conhecimento.';
     } else if (accuracy >= 50) {
-      message = 'Muito bom! Continue assim!';
-      subMessage = 'Você está no caminho certo, melhore ainda mais!';
+      message = 'Você está indo muito bem!';
+      subMessage = 'Continue se dedicando. A constância leva à excelência!';
     } else {
-      message = 'Não desista! Tente novamente!';
-      subMessage = 'Cada tentativa é um passo para o sucesso!';
+      message = 'Força, você consegue!';
+      subMessage = 'Cada tentativa te deixa mais perto do seu objetivo. Não pare agora!';
     }
   }
 
-  // Define o valor a ser exibido para a maior sequência, mostrando 0 se for menor que 3
-  const displayStreak = sessionStreak >= 3 ? sessionStreak : 0;
 
-  // Define os rótulos de Acertos e Erros com base na quantidade
+  const displayStreak = sessionStreak >= 3 ? sessionStreak : 0;
   const correctLabel = (simulatedMode ? adjustedCorrect : sessionScore) === 1 ? 'Acerto' : 'Acertos';
   const errorsLabel = (simulatedMode ? adjustedErrors : errors) === 1 ? 'Erro' : 'Erros';
 
@@ -108,8 +92,8 @@ export default function ResultScreen({
       showsVerticalScrollIndicator={true}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Resultado da Missão</Text>
-        <Text style={styles.subtitle}>Veja como você se saiu</Text>
+        <Text style={styles.title}>Você completou a missão!</Text>
+        <Text style={styles.subtitle}>Hora de ver como foi sua performance</Text>
       </View>
       <View style={styles.content}>
         <View style={styles.resultBox}>
@@ -121,84 +105,6 @@ export default function ResultScreen({
           />
           <Text style={styles.message}>{message}</Text>
           <Text style={styles.subMessage}>{subMessage}</Text>
-          {simulatedMode && (
-            <>
-              <TouchableOpacity
-                style={styles.detailsButton}
-                onPress={() => setIsAccordionOpen(!isAccordionOpen)}
-                activeOpacity={0.7}
-                accessibilityLabel="Relatório de Desempenho"
-                accessibilityRole="button"
-              >
-                <Text style={styles.detailsButtonText}>Relatório de Desempenho</Text>
-                <Ionicons
-                  name={isAccordionOpen ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color="#333"
-                />
-              </TouchableOpacity>
-              {isAccordionOpen && (
-                <View style={styles.accordionCard}>
-                  <Text style={styles.accordionText}>
-                    🚀 <Text style={{ fontWeight: 'bold' }}>Como funciona a pontuação no modo simulado:</Text>
-                  </Text>
-                  <Text style={styles.accordionText}>
-                    • <Text style={{ fontWeight: 'bold' }}>Tipo A (Certo ou Errado):</Text> +1 por acerto, -1 por erro. Em branco não altera nada.
-                  </Text>
-                  <Text style={styles.accordionText}>
-                    • <Text style={{ fontWeight: 'bold' }}>Tipo C (Múltipla Escolha):</Text> +2 por acerto, -0,667 por erro. Em branco = 0.
-                  </Text>
-                  <Text style={styles.accordionText}>
-                    🧠 Responder tudo nem sempre é a melhor estratégia. Pense bem antes de chutar!
-                  </Text>
-                  {(trueFalseCorrect > 0 ||
-                    trueFalseIncorrect > 0 ||
-                    trueFalseBlank > 0 ||
-                    multipleChoiceCorrect > 0 ||
-                    multipleChoiceIncorrect > 0 ||
-                    multipleChoiceBlank > 0) && (
-                      <View style={styles.performanceBox}>
-                        <Text style={styles.detailsTitle}>Resumo da Tentativa</Text>
-                        <View style={styles.summarySection}>
-                          <Text style={styles.summaryCategory}>Tipo A (Certo ou Errado):</Text>
-                          <View style={styles.summaryRow}>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="checkmark-circle-outline" size={16} color="#4CAF50" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Corretas: {trueFalseCorrect}</Text>
-                            </View>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="close-circle-outline" size={16} color="#F44336" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Erradas: {trueFalseIncorrect}</Text>
-                            </View>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="radio-button-off-outline" size={16} color="#94a3b8" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Em branco: {trueFalseBlank}</Text>
-                            </View>
-                          </View>
-                        </View>
-                        <View style={styles.summarySection}>
-                          <Text style={styles.summaryCategory}>Tipo C (Múltipla Escolha):</Text>
-                          <View style={styles.summaryRow}>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="checkmark-circle-outline" size={16} color="#4CAF50" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Corretas: {multipleChoiceCorrect}</Text>
-                            </View>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="close-circle-outline" size={16} color="#F44336" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Erradas: {multipleChoiceIncorrect}</Text>
-                            </View>
-                            <View style={styles.summaryItem}>
-                              <Ionicons name="radio-button-off-outline" size={16} color="#94a3b8" style={styles.summaryIcon} />
-                              <Text style={styles.summaryText}>Em branco: {multipleChoiceBlank}</Text>
-                            </View>
-                          </View>
-                        </View>
-                      </View>
-                    )}
-                </View>
-              )}
-            </>
-          )}
           <View style={styles.statsContainer}>
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
@@ -216,7 +122,7 @@ export default function ResultScreen({
               <View style={[styles.statItem, sessionStreak >= 5 && styles.streakHighlight]}>
                 <Ionicons name="flame-outline" size={24} color="#FF5252" style={styles.statIcon} />
                 <Text style={[styles.statValue, sessionStreak >= 5 && styles.streakValue]}>{displayStreak}</Text>
-                <Text style={[styles.statLabel, sessionStreak >= 5 && styles.streakLabel]}>Streak</Text>
+                <Text style={[styles.statLabel, sessionStreak >= 5 && styles.streakLabel]}>Seguidos</Text>
               </View>
             </View>
             {simulatedMode && (
@@ -237,6 +143,82 @@ export default function ResultScreen({
             <Text style={styles.totalQuestions}>Total de questões: {sessionTotalAnswered}</Text>
           </View>
         </View>
+        {simulatedMode && (
+          <>
+            <TouchableOpacity
+              style={styles.detailsButton}
+              onPress={() => setIsAccordionOpen(!isAccordionOpen)}
+              activeOpacity={0.7}
+              accessibilityLabel="Relatório de Desempenho"
+              accessibilityRole="button"
+            >
+              <Text style={styles.detailsButtonText}>Relatório de Desempenho</Text>
+              <Ionicons
+                name={isAccordionOpen ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color="#333"
+              />
+            </TouchableOpacity>
+            {isAccordionOpen && (
+              <View style={styles.accordionCardAlt}>
+                <View style={styles.criteriosBox}>
+                  <Text style={styles.accordionTitleAlt}>Critérios de Correção</Text>
+                  <View style={styles.criterioLinha}>
+                    <Ionicons name="checkmark-circle-outline" size={16} color="#2563eb" style={styles.criterioIcon} />
+                    <Text style={styles.criterioText}>
+                      **Tipo A (Certo ou Errado)**{"\n"}| +x ponto para resposta correta{"\n"}| -x ponto para resposta errada{"\n"}| 0 ponto para questão em branco.
+                    </Text>
+                  </View>
+                  <View style={styles.criterioLinha}>
+                    <Ionicons name="list-circle-outline" size={16} color="#2563eb" style={styles.criterioIcon} />
+                    <Text style={styles.criterioText}>
+                      **Tipo C (Múltipla Escolha)**{"\n"}| +2x pontos para resposta correta{"\n"}| -0,667x pontos para resposta errada{"\n"}| 0 ponto para questão em branco.
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.tipBoxAlt}>
+                  <Ionicons name="bulb-outline" size={15} color="#fbbf24" style={{ marginRight: 6 }} />
+                  <Text style={styles.tipTextAlt}>
+                    Responder tudo nem sempre é a melhor estratégia. Pense bem antes de chutar!
+                  </Text>
+                </View>
+                <View style={styles.resumoContainerAlt}>
+                  <View style={styles.resumoBoxAlt}>
+                    <Text style={styles.resumoTitleAlt}>Tipo A (Certo ou Errado)</Text>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="checkmark-circle-outline" size={15} color="#4CAF50" />
+                      <Text style={styles.resumoTextAlt}>Acertos: {trueFalseCorrect}</Text>
+                    </View>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="close-circle-outline" size={15} color="#F44336" />
+                      <Text style={styles.resumoTextAlt}>Erros: {trueFalseIncorrect}</Text>
+                    </View>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="remove-circle-outline" size={15} color="#94a3b8" />
+                      <Text style={styles.resumoTextAlt}>Em branco: {trueFalseBlank}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.resumoBoxAlt}>
+                    <Text style={styles.resumoTitleAlt}>Tipo C (Múltipla Escolha)</Text>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="checkmark-circle-outline" size={15} color="#4CAF50" />
+                      <Text style={styles.resumoTextAlt}>Acertos: {multipleChoiceCorrect}</Text>
+                    </View>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="close-circle-outline" size={15} color="#F44336" />
+                      <Text style={styles.resumoTextAlt}>Erros: {multipleChoiceIncorrect}</Text>
+                    </View>
+                    <View style={styles.resumoRowAlt}>
+                      <Ionicons name="remove-circle-outline" size={15} color="#94a3b8" />
+                      <Text style={styles.resumoTextAlt}>Em branco: {multipleChoiceBlank}</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            )}
+          </>
+        )}
+
         <TouchableOpacity
           style={styles.button}
           onPress={onRestart}
@@ -265,6 +247,7 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
+    marginBottom: 20,
   },
   title: {
     fontSize: 26,
@@ -295,18 +278,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 5,
     elevation: 3,
-    marginBottom: 25,
     borderWidth: 1,
     borderColor: '#E0E0E0',
   },
   icon: {
-    marginBottom: 20,
+    marginBottom: 15,
     backgroundColor: '#F9F9F9',
     padding: 15,
     borderRadius: 50,
   },
   message: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 5,
@@ -326,44 +308,108 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
-    marginBottom: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 2,
     borderWidth: 1,
-    borderColor: '#fff',
+    borderColor: '#e0e7ef',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: 20,
   },
+
   detailsButtonText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+
   },
-  accordionCard: {
+
+  // Accordion Alternativo
+  accordionCardAlt: {
     width: '100%',
-    backgroundColor: '#e0e7ff',
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-    padding: 15,
-    marginTop: -25,
-    marginBottom: 20,
+    backgroundColor: '#fff',
+    borderTopEndRadius: 0,
+    borderTopStartRadius: 0,
+    borderRadius: 12,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
-    overflow: 'hidden',
+    borderColor: '#e0e7ef',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 4,
     zIndex: -1,
+    top: -10,
+    gap: 12,
   },
-  accordionText: {
+  accordionTitleAlt: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#1e3a8a',
+    marginBottom: 6,
+  },
+  criteriosBox: {
+    marginBottom: 2,
+  },
+  criterioLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  criterioIcon: {
+    marginRight: 7,
+  },
+  criterioText: {
     fontSize: 14,
-    color: '#3730a3',
-    marginTop: 10,
-    marginBottom: 10,
+    color: '#22223b',
   },
+  tipBoxAlt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fef9c3',
+    borderRadius: 7,
+    padding: 8,
+    marginVertical: 2,
+  },
+  tipTextAlt: {
+    fontSize: 13,
+    color: '#b45309',
+    flex: 1,
+  },
+  resumoContainerAlt: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  resumoBoxAlt: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+    borderRadius: 7,
+    padding: 10,
+  },
+  resumoTitleAlt: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#2563eb',
+    marginBottom: 4,
+  },
+  resumoRowAlt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  resumoTextAlt: {
+    fontSize: 13,
+    color: '#22223b',
+    marginLeft: 6,
+  },
+
+  // Restante dos estilos do app
   statsContainer: {
     alignItems: 'center',
-    marginTop: 10,
+
   },
   statsRow: {
     flexDirection: 'row',
@@ -461,12 +507,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#2196F3',
     borderRadius: 7,
   },
+
   totalQuestions: {
     fontSize: 14,
     color: '#666',
     marginTop: 5,
     alignSelf: 'flex-start',
   },
+
   button: {
     backgroundColor: '#2196F3',
     paddingVertical: 16,
@@ -481,59 +529,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 3,
     elevation: 2,
-    marginBottom: 40,
+    marginTop: 25,
+    marginBottom: 25,
   },
+
   buttonIcon: {
     marginRight: 10,
   },
+
   buttonText: {
     fontSize: 16,
     fontWeight: 'bold',
     color: '#FFFFFF',
-  },
-  performanceBox: {
-    backgroundColor: '#eef6ff',
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#d0e4ff',
-  },
-  detailsTitle: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    marginBottom: 8,
-    color: '#1e3a8a',
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  detailsLine: {
-    fontSize: 14,
-    marginBottom: 4,
-    color: '#1e293b',
-  },
-  summarySection: {
-    marginBottom: 12,
-  },
-  summaryCategory: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#1e3a8a',
-    marginBottom: 4,
-  },
-  summaryRow: {
-    flexDirection: 'column',
-    gap: 4,
-  },
-  summaryItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  summaryIcon: {
-    marginRight: 6,
-  },
-  summaryText: {
-    fontSize: 14,
-    color: '#1e293b',
   },
 });

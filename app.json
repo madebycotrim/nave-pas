@@ -2,66 +2,66 @@
   "expo": {
     "name": "NAVE PAS",
     "slug": "nave-pas",
-    "version": "1.1.1",
+    "version": "1.1.8",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "scheme": "navepas",
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "scheme": "navepas",
     "android": {
       "package": "com.nave.pas",
-      "googleServicesFile": "./google-services.json",
-      "versionCode": 26,
+      "versionCode": 37,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",     
-        "backgroundColor": "#F5F5F5"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
       },
+      "googleServicesFile": "./google-services.json",
       "edgeToEdgeEnabled": true,
-      "permissions": [
-        "INTERNET",
-        "ACCESS_NETWORK_STATE"
-      ]
+      "softwareKeyboardLayoutMode": "pan",
+      "permissions": []
     },
     "plugins": [
-      "expo-router",
-      "expo-sqlite",
       [
         "expo-build-properties",
         {
           "android": {
             "compileSdkVersion": 35,
-            "targetSdkVersion": 34,
+            "targetSdkVersion": 35,
             "minSdkVersion": 24,
-            "minifyEnabled": false,
-            "shrinkResources": false,
-            "proguardRules": "./proguard-rules.pro"
+            "minifyEnabled": true,
+            "shrinkResources": true,
+            "nativePackagingOptions": {
+              "mergeStaticLibs": false,
+              "pickFirst": [
+                "**/libexpo-*.so"
+              ],
+              "excludeLibs": [
+                "libavif_android.so",
+                "libanimation-decoder-gif.so"
+              ]
+            },
+            "ndk": {
+              "abiFilters": [
+                "arm64-v8a",
+                "x86_64"
+              ],
+              "arguments": "-DANDROID_MAX_PAGE_SIZE_SUPPORTED=16384"
+            },
+            "extraProguardRules": "-keep class com.facebook.react.** { *; }\n-keep class expo.modules.** { *; }\n-keep class com.swmansion.** { *; }"
           }
         }
       ]
     ],
-    "experiments": {
-      "typedRoutes": false
-    },
     "extra": {
       "privacyPolicyUrl": "https://sites.google.com/view/nave-privacy",
       "eas": {
         "projectId": "f4a71723-b6e3-44c0-9f1a-035e261f66d9"
-      },
-      "router": {}
+      }
     },
-    "owner": "madebycotrim",
-    "updates": {
-      "enabled": false,
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
-    },
-    "runtimeVersion": {
-      "policy": "sdkVersion"
-    }
+    "runtimeVersion": "1.1.8"
   }
 }

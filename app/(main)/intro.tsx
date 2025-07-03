@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { pasInfo } from '@/utils/obras';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Intro() {
   const router = useRouter();
@@ -14,7 +14,8 @@ export default function Intro() {
   const [quizSettings, setQuizSettings] = useState({
     quizTimerEnabled: false,
     quizTimerValue: 0,
-    showExplanations: false,
+    showExplanations: true,        // Ativo por padrão
+    showCorrectOnError: true,      // Ativo por padrão
     simulatedMode: false,
   });
   const [loadingSettings, setLoadingSettings] = useState(true);
@@ -22,29 +23,36 @@ export default function Intro() {
   const pasName = Array.isArray(params.pasName) ? params.pasName[0] : params.pasName;
   const info = pasInfo[pasName] || pasInfo['PAS 1'];
 
-  useEffect(() => {
-    const loadQuizSettings = async () => {
-      try {
-        const timerEnabled = await AsyncStorage.getItem('quizTimerEnabled');
-        const timerValue = await AsyncStorage.getItem('quizTimerValue');
-        const explanations = await AsyncStorage.getItem('showExplanations');
-        const simulated = await AsyncStorage.getItem('simulatedMode');
+  // Função para carregar as configurações do quiz
+  const loadQuizSettings = useCallback(async () => {
+    try {
+      const timerEnabled = await AsyncStorage.getItem('quizTimerEnabled');
+      const timerValue = await AsyncStorage.getItem('quizTimerValue');
+      const explanations = await AsyncStorage.getItem('showExplanations');
+      const correctOnError = await AsyncStorage.getItem('showCorrectOnError');
+      const simulated = await AsyncStorage.getItem('simulatedMode');
 
-        setQuizSettings({
-          quizTimerEnabled: timerEnabled ? JSON.parse(timerEnabled) : false,
-          quizTimerValue: timerValue ? parseInt(timerValue, 10) : 0,
-          showExplanations: explanations ? JSON.parse(explanations) : false,
-          simulatedMode: simulated ? JSON.parse(simulated) : false,
-        });
-      } catch (error) {
-        console.error('Failed to load quiz settings from AsyncStorage:', error);
-      } finally {
-        setLoadingSettings(false);
-      }
-    };
-
-    loadQuizSettings();
+      setQuizSettings({
+        quizTimerEnabled: timerEnabled ? JSON.parse(timerEnabled) : false,
+        quizTimerValue: timerValue ? parseInt(timerValue, 10) : 0,
+        showExplanations: explanations ? JSON.parse(explanations) : true,
+        showCorrectOnError: correctOnError ? JSON.parse(correctOnError) : true,
+        simulatedMode: simulated ? JSON.parse(simulated) : false,
+      });
+    } catch (error) {
+      console.error('Failed to load quiz settings from AsyncStorage:', error);
+    } finally {
+      setLoadingSettings(false);
+    }
   }, []);
+
+  // Recarrega configurações toda vez que a tela volta a ser focada
+  useFocusEffect(
+    useCallback(() => {
+      setLoadingSettings(true);
+      loadQuizSettings();
+    }, [loadQuizSettings])
+  );
 
   const handleStartQuiz = () => {
     router.push({ pathname: '/quiz', params: { pasName } });
@@ -63,13 +71,55 @@ export default function Intro() {
     return `${seconds} segundo${seconds !== 1 ? 's' : ''}`;
   };
 
+  const toggleQuizTimer = async () => {
+    if (quizSettings.simulatedMode) return;
+    const updated = !quizSettings.quizTimerEnabled;
+    setQuizSettings(prev => ({ ...prev, quizTimerEnabled: updated }));
+    await AsyncStorage.setItem('quizTimerEnabled', JSON.stringify(updated));
+  };
+
+  const toggleShowExplanations = async () => {
+    if (quizSettings.simulatedMode) return;
+    const updated = !quizSettings.showExplanations;
+    setQuizSettings(prev => ({
+      ...prev,
+      showExplanations: updated,
+      showCorrectOnError: updated,
+    }));
+    await AsyncStorage.setItem('showExplanations', JSON.stringify(updated));
+    await AsyncStorage.setItem('showCorrectOnError', JSON.stringify(updated));
+  };
+
+  const toggleSimulatedMode = async () => {
+    const updated = !quizSettings.simulatedMode;
+    if (updated) {
+      setQuizSettings(prev => ({
+        ...prev,
+        simulatedMode: true,
+        quizTimerEnabled: false,
+        showExplanations: false,
+        showCorrectOnError: false,
+      }));
+      await AsyncStorage.setItem('simulatedMode', JSON.stringify(true));
+      await AsyncStorage.setItem('quizTimerEnabled', JSON.stringify(false));
+      await AsyncStorage.setItem('showExplanations', JSON.stringify(false));
+      await AsyncStorage.setItem('showCorrectOnError', JSON.stringify(false));
+    } else {
+      setQuizSettings(prev => ({
+        ...prev,
+        simulatedMode: false,
+      }));
+      await AsyncStorage.setItem('simulatedMode', JSON.stringify(false));
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.push('/(main)/home')} accessibilityLabel="Voltar para a tela inicial">
-          <Ionicons name="arrow-back" size={26} color="#1a2d5a" />
+          <Ionicons name="arrow-back" size={24} color="#1a2d5a" />
         </TouchableOpacity>
-        <Text style={styles.title}>Preparando para o PAS 2! 🚀</Text>
+        <Text style={styles.title}>Preparar para decolar! 🚀</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -79,7 +129,7 @@ export default function Intro() {
             onPress={toggleAccordion}
             activeOpacity={0.7}
           >
-            <Text style={styles.accordionTitle}>Detalhes do PAS 2</Text>
+            <Text style={styles.accordionTitle}>Explorando o {info.nome}</Text>
             <Ionicons
               name={expanded ? 'chevron-up' : 'chevron-down'}
               size={24}
@@ -88,10 +138,14 @@ export default function Intro() {
           </TouchableOpacity>
           {expanded && (
             <View style={styles.accordionContent}>
-              <Text style={styles.sectionTitle}>Sobre o PAS 2</Text>
+              <Text style={styles.sectionTitle}>
+                {info.nome === 'PAS 1' && `${info.nome}: o início da jornada`}
+                {info.nome === 'PAS 2' && `${info.nome}: avançando na missão`}
+                {info.nome === 'PAS 3' && `${info.nome}: reta final rumo ao destino`}
+              </Text>
               <Text style={styles.description}>{info.explanation}</Text>
 
-              <Text style={styles.sectionTitle}>O que vai cair no quiz do PAS 2?</Text>
+              <Text style={styles.sectionTitle}>O que vai cair no {info.nome}?</Text>
               <Text style={styles.description}>{info.topics}</Text>
 
               {info.works && (
@@ -99,10 +153,10 @@ export default function Intro() {
                   style={styles.worksButton}
                   onPress={handleObraClick}
                   activeOpacity={0.7}
-                  accessibilityLabel="Ver obras do PAS 2"
+                  accessibilityLabel="Ver obras"
                   accessibilityHint="Abre uma lista com todas as obras obrigatórias do PAS"
                 >
-                  <Text style={styles.worksButtonText}>Obras do PAS 2</Text>
+                  <Text style={styles.worksButtonText}>Conheça as obras do {info.nome}</Text>
                 </TouchableOpacity>
               )}
 
@@ -112,78 +166,76 @@ export default function Intro() {
           )}
         </View>
 
-
         <View style={styles.quizInfoContainer}>
-          <Text style={styles.quizInfoTitle}>Como funciona o Quiz?</Text>
+          <Text style={styles.quizInfoTitle}>Pronto para Decolar?</Text>
           {loadingSettings ? (
             <Text style={styles.quizInfoDescription}>Carregando configurações do quiz...</Text>
           ) : (
             <>
               <Text style={styles.quizInfoDescription}>
-                O quiz foi configurado para te preparar da melhor forma possível. Veja abaixo as configurações ativas:
+                Prepare-se para a missão! Este quiz foi projetado para guiar sua jornada de estudos de forma leve e eficiente. As perguntas são lançadas aleatoriamente, sempre alinhadas com a etapa.
               </Text>
               <View style={styles.quizSettingsList}>
-                <View style={styles.quizSettingItem}>
+                <TouchableOpacity style={styles.quizSettingItem} onPress={toggleQuizTimer} activeOpacity={quizSettings.simulatedMode ? 1 : 0.7}>
                   {quizSettings.quizTimerEnabled ? (
                     <Ionicons name="checkmark-circle-outline" size={20} color="#4CAF50" style={styles.statIcon} />
                   ) : (
                     <Ionicons name="close-circle-outline" size={20} color="#F44336" style={styles.statIcon} />
                   )}
-                  <Text style={styles.boldText}>Timer por Pergunta</Text>
-                </View>
+                  <Text style={[styles.boldText, quizSettings.simulatedMode && { color: '#aaa' }]}>Tempo por Pergunta</Text>
+                </TouchableOpacity>
                 {quizSettings.quizTimerEnabled && (
                   <View style={styles.quizSettingExplanation}>
                     <Text style={styles.explanationText}>
-                      <Text style={styles.boldExplanationText}>Timer por Pergunta:</Text> Cada pergunta tem um limite de {formatTimeLimit(quizSettings.quizTimerValue)} para ser respondida.
+                    Você tem um tempo de {formatTimeLimit(quizSettings.quizTimerValue)} para responder cada pergunta.
                     </Text>
                   </View>
                 )}
-                <View style={styles.quizSettingItem}>
-                  {quizSettings.showExplanations ? (
+                <TouchableOpacity style={styles.quizSettingItem} onPress={toggleShowExplanations} activeOpacity={quizSettings.simulatedMode ? 1 : 0.7}>
+                  {quizSettings.showExplanations && quizSettings.showCorrectOnError ? (
                     <Ionicons name="checkmark-circle-outline" size={20} color="#4CAF50" style={styles.statIcon} />
                   ) : (
                     <Ionicons name="close-circle-outline" size={20} color="#F44336" style={styles.statIcon} />
                   )}
-                  <Text style={styles.boldText}>Mostrar Feedback</Text>
-                </View>
-                {quizSettings.showExplanations && (
+                  <Text style={[styles.boldText, quizSettings.simulatedMode && { color: '#aaa' }]}>Mostrar Feedback</Text>
+                </TouchableOpacity>
+                {quizSettings.showExplanations && quizSettings.showCorrectOnError && (
                   <View style={styles.quizSettingExplanation}>
                     <Text style={styles.explanationText}>
-                      <Text style={styles.boldExplanationText}>Mostrar Feedback:</Text> Você receberá feedback imediato após responder cada pergunta, mostrando se acertou ou errou.
+                      Após cada resposta, você verá se acertou ou errou, acompanhado de uma justificativa explicativa.
                     </Text>
                   </View>
                 )}
-                <View style={styles.quizSettingItem}>
+                <TouchableOpacity style={styles.quizSettingItem} onPress={toggleSimulatedMode} activeOpacity={0.7}>
                   {quizSettings.simulatedMode ? (
                     <Ionicons name="checkmark-circle-outline" size={20} color="#4CAF50" style={styles.statIcon} />
                   ) : (
                     <Ionicons name="close-circle-outline" size={20} color="#F44336" style={styles.statIcon} />
                   )}
                   <Text style={styles.boldText}>Modo Simulado</Text>
-                </View>
+                </TouchableOpacity>
                 {quizSettings.simulatedMode && (
                   <View style={styles.quizSettingExplanation}>
-                    <Text style={styles.explanationText}>
-                      <Text style={styles.boldExplanationText}>Modo Simulado:</Text> Quiz sem feedback imediato. As respostas corretas não são mostradas durante o quiz. Ao final, é exibido apenas um resumo com a quantidade de acertos e erros, simulando o ambiente de uma prova real. Para questões de Certo ou Errado, aplica-se a regra "2 erradas anulam 1 certa" na pontuação ajustada.
+                    <Text style={styles.explanationText}>Quiz sem feedback imediato. Ao final, é exibido um resumo com o número de acertos e erros.  
+                      {"\n"}**Tipo A (Certo ou Errado)**: +x para correta, –x para errada, 0 para em branco.  
+                      {"\n"}**Tipo C (Múltipla Escolha)**: +2x para correta, –0,667x para errada, 0 para em branco.
                     </Text>
                   </View>
                 )}
 
-                {!quizSettings.quizTimerEnabled && !quizSettings.showExplanations && !quizSettings.simulatedMode && (
-                  <TouchableOpacity
-                    style={styles.settingsLinkContainer}
-                    onPress={() => router.push('/settings')}
-                    activeOpacity={0.7}
-                    accessibilityLabel="Ir para Configurações"
-                    accessibilityHint="Abre a tela de configurações para ajustar opções do quiz"
-                  >
-                    <View style={styles.linkWrapper}>
-                      <Text style={styles.settingsText}>
-                        ➾ Este quiz está com as configurações padrão. Ative opções especiais nas <Text style={styles.settingsLinkText}>configurações</Text>.
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                )}
+                <TouchableOpacity
+                  style={styles.settingsLinkContainer}
+                  onPress={() => router.push('/settings')}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Ir para Configurações"
+                  accessibilityHint="Abre a tela de configurações para ajustar opções do quiz"
+                >
+                  <View style={styles.linkWrapper}>
+                    <Text style={styles.settingsText}>
+                      ➾ Ative uma opção especial clicando em cima ou, para ajustar o tempo do cronômetro, utilize as <Text style={styles.settingsLinkText}>configurações</Text>.
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </View>
             </>
           )}
@@ -218,7 +270,7 @@ export default function Intro() {
                 onPress={() => { }}
               >
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Obras do PAS 2</Text>
+                  <Text style={styles.modalTitle}>Obras do {info.nome}</Text>
                   <TouchableOpacity
                     style={styles.closeButton}
                     onPress={() => setWorksModalVisible(false)}
@@ -302,6 +354,7 @@ export default function Intro() {
     </SafeAreaView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
