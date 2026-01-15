@@ -12,6 +12,14 @@ interface ReusableModalProps {
 const PRIVACY_POLICY_URL = 'https://sites.google.com/view/nave-privacy';
 const FEEDBACK_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdUncGXXUtgraRW3EU99ghBRlhWX2fJ-wbpb4L9JKt0XCYpww/viewform?embedded=true';
 
+const ALLOWED_ORIGINS = [
+  'https://sites.google.com/*',
+  'https://docs.google.com/*',
+  'https://accounts.google.com/*',
+  'https://*.google.com/*',
+  'https://forms.gle/*',
+];
+
 const ReusableModal: React.FC<ReusableModalProps> = ({ visible, onClose, mode }) => {
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +57,7 @@ const ReusableModal: React.FC<ReusableModalProps> = ({ visible, onClose, mode })
               javaScriptEnabled={true}
               domStorageEnabled={true}
               startInLoadingState={true}
-              originWhitelist={['*']}
+              originWhitelist={ALLOWED_ORIGINS}
               onError={handleError}
               onNavigationStateChange={(navState) => {
                 if (mode === 'feedback' && navState.url.includes('formResponse')) {
